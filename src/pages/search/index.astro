@@ -26,18 +26,6 @@ const meta = {
         integ.pagefind ? (
           <>
             <Search />
-            <script
-              type='application/json'
-              id='post-dates'
-              set:html={JSON.stringify(
-                Object.fromEntries(
-                  posts.map((post) => [
-                    getPostHref(post),
-                    post.data.publishDate.toISOString().slice(0, 10)
-                  ])
-                )
-              )}
-            />
           </>
         ) : (
           <p>{ui.search.disabled}</p>

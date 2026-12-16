@@ -114,7 +114,6 @@ import ui from '@/i18n/zh-CN'
         const clear = document.querySelector<HTMLButtonElement>('#calendar-clear')
         const prev = document.querySelector<HTMLButtonElement>('#calendar-prev')
         const next = document.querySelector<HTMLButtonElement>('#calendar-next')
-        const dateMapElement = document.querySelector<HTMLScriptElement>('#post-dates')
         if (
           !trigger ||
           !calendar ||
@@ -124,17 +123,28 @@ import ui from '@/i18n/zh-CN'
           !status ||
           !clear ||
           !prev ||
-          !next ||
-          !dateMapElement
+          !next
         )
           return
 
-        let postDates: Record<string, string> = {}
-        try {
-          postDates = JSON.parse(dateMapElement.textContent || '{}')
-        } catch {
-          postDates = {}
+        const normalizePath = (href: string) => {
+          try {
+            return new URL(href, location.origin).pathname
+              .replace(/\/index\.html$/, '/')
+              .replace(/\.html$/, '')
+          } catch {
+            return href.split('#')[0]
+          }
         }
+        const postDates = Object.fromEntries(
+          Array.from(document.querySelectorAll<HTMLElement>('#all-posts > ul > li')).flatMap(
+            (item) => {
+              const href = item.querySelector<HTMLAnchorElement>('a')?.getAttribute('href')
+              const date = item.dataset.publishDate
+              return href && date ? [[normalizePath(href), date] as const] : []
+            }
+          )
+        ) as Record<string, string>
         const availableDates = new Set(Object.values(postDates))
         const latestDate = [...availableDates].sort().at(-1)
         let selectedDate = ''
@@ -143,13 +153,6 @@ import ui from '@/i18n/zh-CN'
         const pad = (value: number) => String(value).padStart(2, '0')
         const toISO = (year: number, month: number, day: number) =>
           `${year}-${pad(month + 1)}-${pad(day)}`
-        const normalizePath = (href: string) => {
-          try {
-            return new URL(href, location.origin).pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '')
-          } catch {
-            return href.split('#')[0]
-          }
-        }
 
         const initialDate = new URLSearchParams(location.search).get('date')
         if (initialDate && availableDates.has(initialDate)) {
@@ -306,11 +309,10 @@ import ui from '@/i18n/zh-CN'
         applyDateFilter()
       }
 
-      setupDateFilter()
-
       const init = async () => {
         const mount = document.querySelector<HTMLElement>('#site-search')
         if (!mount) return
+        setupDateFilter()
 
         const searchPlaceholder =
           this.dataset.searchPlaceholder || '输入关键词，搜索本站的文章……'
