@@ -2,21 +2,19 @@
  * 为 public/images 下的图片生成多档 WebP 变体，供文章图片 srcset 使用。
  *
  * 设计取舍：
- * - 变体写到 public/images，Astro 会原样复制到 dist
- * - 变体文件被 .gitignore 忽略，不进仓库
- * - 同时在 .image-cache 里留一份，CI 可缓存该目录，避免每次重新压缩
- * - 只处理宽度大于 640px 的图片
- * - 已存在的变体跳过
+ * - 变体写入 public/_image-variants，Astro 会原样复制到 dist
+ * - 变体名包含源图内容哈希，原图替换后地址也随之改变
+ * - .image-cache-v2 只保留派生文件，CI 可缓存以避免重复压缩
+ * - 最多并行处理 4 张源图
  */
-import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { imageVariantHash, VARIANT_QUALITY } from '../src/utils/image-variants.mjs'
 
 const PUBLIC_DIR = 'public/images'
-const CACHE_DIR = '.image-cache'
+const VARIANT_DIR = 'public/_image-variants'
+const CACHE_DIR = '.image-cache-v2'
 const WIDTHS = [640, 960, 1280]
-const QUALITY = 76
-const VARIANT_RE = /-(640|960|1280)\.webp$/i
 
 let sharp = null
 try {
@@ -35,66 +33,63 @@ function walk(dir) {
 }
 
 function sourceHash(file) {
-  const stat = fs.statSync(file)
-  return crypto
-    .createHash('sha1')
-    .update(`${file}:${stat.size}:${stat.mtimeMs}:${QUALITY}`)
-    .digest('hex')
-    .slice(0, 10)
+  return imageVariantHash(fs.readFileSync(file))
 }
 
 const files = walk(PUBLIC_DIR).filter(
-  (file) => /\.(png|jpg|jpeg|webp)$/i.test(file) && !VARIANT_RE.test(file)
+  (file) => /\.(png|jpg|jpeg|webp)$/i.test(file)
 )
+
+fs.rmSync(VARIANT_DIR, { recursive: true, force: true })
 
 let created = 0
 let reused = 0
-let skipped = 0
 let failed = 0
 
-await Promise.all(
-  files.map(async (file) => {
-    try {
-      const meta = await sharp(file).metadata()
-      if (!meta.width || meta.width <= WIDTHS[0]) return
+async function processFile(file) {
+  try {
+    const meta = await sharp(file).metadata()
+    if (!meta.width || meta.width <= WIDTHS[0]) return
 
-      const base = file.replace(/\.(png|jpg|jpeg|webp)$/i, '')
-      const rel = path.relative(PUBLIC_DIR, base)
-      const hash = sourceHash(file)
-      const cacheTarget = path.join(CACHE_DIR, `${rel}-${hash}`)
+    const base = file.replace(/\.(png|jpg|jpeg|webp)$/i, '')
+    const rel = path.relative(PUBLIC_DIR, base)
+    const hash = sourceHash(file)
+    const cacheTarget = path.join(CACHE_DIR, `${rel}-${hash}`)
+    const outputBase = path.join(VARIANT_DIR, `${rel}-${hash}`)
 
-      for (const width of WIDTHS) {
-        if (meta.width < width) continue
-        const target = `${base}-${width}.webp`
-        if (fs.existsSync(target)) {
-          skipped++
-          continue
-        }
-
-        const cached = path.join(cacheTarget, `${width}.webp`)
-        if (fs.existsSync(cached)) {
-          fs.mkdirSync(path.dirname(target), { recursive: true })
-          fs.copyFileSync(cached, target)
-          reused++
-          continue
-        }
-
-        await sharp(file)
-          .resize({ width, withoutEnlargement: true })
-          .webp({ quality: QUALITY })
-          .toFile(target)
-
-        fs.mkdirSync(cached.replace(path.basename(cached), ''), { recursive: true })
-        fs.copyFileSync(target, cached)
-        created++
+    for (const width of WIDTHS) {
+      if (meta.width < width) continue
+      const target = `${outputBase}-${width}.webp`
+      const cached = path.join(cacheTarget, `${width}.webp`)
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      if (fs.existsSync(cached)) {
+        fs.copyFileSync(cached, target)
+        reused++
+        continue
       }
-    } catch (error) {
-      failed++
-      console.warn(`[image-variants] 跳过 ${file}: ${error.message}`)
+
+      await sharp(file)
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: VARIANT_QUALITY })
+        .toFile(target)
+
+      fs.mkdirSync(path.dirname(cached), { recursive: true })
+      fs.copyFileSync(target, cached)
+      created++
     }
-  })
-)
+  } catch (error) {
+    failed++
+    console.warn(`[image-variants] 跳过 ${file}: ${error.message}`)
+  }
+}
+
+let cursor = 0
+const workers = Array.from({ length: Math.min(4, files.length) }, async () => {
+  while (cursor < files.length) await processFile(files[cursor++])
+})
+await Promise.all(workers)
 
 console.log(
-  `[image-variants] 生成 ${created} 个，复用 ${reused} 个，跳过 ${skipped} 个，失败 ${failed} 个`
+  `[image-variants] 生成 ${created} 个，复用 ${reused} 个，失败 ${failed} 个`
 )
+if (failed) process.exitCode = 1

@@ -37,6 +37,11 @@ for (const file of files) {
 
     const refs = []
     for (const match of line.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)/g)) refs.push(match[1])
+    for (const match of line.matchAll(/<img\b[^>]*>/gi)) {
+      if (!/\balt\s*=\s*(['"])[\s\S]*?\1/i.test(match[0])) {
+        failures.push(`${path.relative(root, file)}:${index + 1} <img> 缺少 alt 属性`)
+      }
+    }
     for (const match of line.matchAll(/<(?:img|a|Download)\b[^>]*\b(?:src|href)=['"](\/[^'"]+)/g))
       refs.push(match[1])
 
@@ -57,4 +62,4 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log(`站内资源检查通过：${files.length} 篇文章`)
+console.log(`站内资源与图片替代文本检查通过：${files.length} 篇文章`)

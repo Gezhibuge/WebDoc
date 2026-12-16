@@ -6,9 +6,9 @@
   Cache-Control: public, max-age=31536000, immutable
   X-Content-Type-Options: nosniff
 
-# 页面查找索引与 worker：同样带构建哈希，长期缓存
+# Pagefind 有稳定文件名的入口和索引元数据，短缓存避免部署后读到旧版本
 /pagefind/*
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
 
 # 字体与光标很小，且很少变化，给中等缓存
 /fonts/*
@@ -18,9 +18,12 @@
 /cursors/*
   Cache-Control: public, max-age=604800
 
-# 图片：内容不会随文章变更而变，长缓存；响应式变体同样适用
+# CMS 图片可被同名替换，短缓存；哈希变体使用独立目录和永久缓存
 /images/*
-  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=3600
+
+/_image-variants/*
+  Cache-Control: public, max-age=31536000, immutable
 
 # 全站基础安全头
 /*

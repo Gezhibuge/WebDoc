@@ -10,13 +10,14 @@ import PageLayout from '@/layouts/BaseLayout.astro'
 import ui from '@/i18n/zh-CN'
 import config from '@/site-config'
 import { getBlogPosts } from '@/utils/blog'
-import { tagToSlug } from '@/utils/tag-slug'
+import { assertUniqueTagSlugs, tagToSlug } from '@/utils/tag-slug'
 
 export const prerender = true
 
 export const getStaticPaths: GetStaticPaths = async ({ paginate }) => {
   const allPostsByDate = await getBlogPosts()
   const uniqueTags = getUniqueTags(allPostsByDate)
+  assertUniqueTagSlugs(uniqueTags)
 
   return uniqueTags.flatMap((tag) => {
     const filterPosts = allPostsByDate.filter((post) => post.data.tags.includes(tag))

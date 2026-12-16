@@ -33,9 +33,9 @@ const minutes = Number.parseInt(String(remarkPluginFrontmatter.minutesRead ?? '1
         {...heroImage}
       />
       <Image
-        alt='背景模糊图'
-        fetchpriority='high'
-        loading='eager'
+        alt=''
+        aria-hidden='true'
+        loading='lazy'
         id='blurImage'
         class='absolute end-0 top-4 z-0 mt-0 h-full max-w-[65ch] rounded-3xl opacity-60 transition-opacity duration-300'
         {...heroImage}
@@ -125,17 +125,17 @@ const minutes = Number.parseInt(String(remarkPluginFrontmatter.minutesRead ?? '1
   const image = document.getElementById('blurImage') as HTMLImageElement
 
   if (image) {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const y = window.scrollY
+      image.style.opacity =
+        y >= threshold3 ? '0.15' : y >= threshold2 ? '0.3' : y >= threshold1 ? '0.45' : '0.6'
+    }
     window.addEventListener('scroll', () => {
-      const scrollDistance = window.scrollY
-
-      if (scrollDistance >= threshold3) {
-        image.style.opacity = '0.15'
-      } else if (scrollDistance >= threshold2) {
-        image.style.opacity = '0.3'
-      } else if (scrollDistance >= threshold1) {
-        image.style.opacity = '0.45'
-      }
-    })
+      if (!frame) frame = window.requestAnimationFrame(update)
+    }, { passive: true })
+    update()
   }
 </script>
 

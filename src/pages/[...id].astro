@@ -12,10 +12,9 @@ import {
   Tabs,
   Timeline
 } from 'astro-pure/user'
-import ArticleRenderError from '@/components/blog/ArticleRenderError.astro'
 import Download from '@/components/blog/Download.astro'
 import PostLayout from '@/layouts/BlogPost.astro'
-import { getBlogPosts, getPostSlug } from '@/utils/blog'
+import { assertUniquePostRoutes, getBlogPosts, getPostSlug } from '@/utils/blog'
 
 // MDX 文章的全局组件：在 Pages CMS 里写 <Aside>、<Tabs> 等不需要手动 import。
 const mdxComponents = {
@@ -45,17 +44,10 @@ export const prerender = true
  */
 export async function getStaticPaths() {
   const posts = await getBlogPosts()
-  const seen = new Set<string>()
+  assertUniquePostRoutes(posts)
 
   return posts.map((post) => {
     const id = getPostSlug(post)
-    if (seen.has(id)) {
-      throw new Error(
-        `文章 slug 重复：${id}。注意 slug 不区分大小写，/ABC 和 /abc 会被视为同一个链接，请修改其中一篇。`
-      )
-    }
-    seen.add(id)
-
     return {
       params: { id },
       props: { post, posts }
@@ -70,26 +62,9 @@ type Props = {
 
 const { post, posts } = Astro.props
 
-let rendered: Awaited<ReturnType<typeof render>> | undefined
-let renderError = ''
-try {
-  rendered = await render(post)
-} catch (error) {
-  renderError = error instanceof Error ? error.message : String(error)
-  console.error(`[文章渲染失败] ${post.id}\n${renderError}`)
-}
-
-const Content = rendered?.Content
-const headings = rendered?.headings ?? []
-const remarkPluginFrontmatter = rendered?.remarkPluginFrontmatter ?? {}
+const { Content, headings, remarkPluginFrontmatter } = await render(post)
 ---
 
 <PostLayout {post} {posts} {headings} {remarkPluginFrontmatter}>
-  {
-    renderError ? (
-      <ArticleRenderError message={renderError} />
-    ) : Content ? (
-      <Content components={mdxComponents} />
-    ) : null
-  }
+  <Content components={mdxComponents} />
 </PostLayout>

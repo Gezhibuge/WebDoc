@@ -12,6 +12,10 @@ const totalPages = Math.max(1, Math.ceil(regularPosts.length / PAGE_SIZE))
 const posts = regularPosts.slice(0, PAGE_SIZE)
 ---
 
-<PageLayout meta={{ title: '首页', description: pageInfo.homeDescription }} highlightColor='#659EB9'>
+<PageLayout
+  meta={{ title: '首页', description: pageInfo.homeDescription }}
+  highlightColor='#659EB9'
+  hideScrollbar
+>
   <HomeView {pinnedPosts} {posts} currentPage={1} {totalPages} />
 </PageLayout>

@@ -66,6 +66,8 @@ const brandLabel = isHome ? config.title : ui.header.home
         id='toggleMenu'
         class='rounded-md border p-1.5 transition-colors hover:bg-border sm:hidden sm:group-[.not-top]:rounded-xl'
         aria-label={ui.header.menu}
+        aria-expanded='false'
+        aria-controls='headerExpandContent'
       >
         <span class='sr-only'>{ui.header.menu}</span>
         <Icon class='size-5' name='menu' />
@@ -78,7 +80,11 @@ const brandLabel = isHome ? config.title : ui.header.home
 <script is:inline>
   const toggleDarkModeElement = document.getElementById('toggleDarkMode')
   if (toggleDarkModeElement) {
-    toggleDarkModeElement.dataset.theme = localStorage.getItem('theme') || 'system'
+    try {
+      toggleDarkModeElement.dataset.theme = localStorage.getItem('theme') || 'system'
+    } catch {
+      toggleDarkModeElement.dataset.theme = 'system'
+    }
   }
 </script>
 <script>
@@ -119,7 +125,17 @@ const brandLabel = isHome ? config.title : ui.header.home
         const root = document.documentElement
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         const applyTheme = () => {
-          const nextTheme = setTheme(undefined, true) ?? 'system'
+          const wasDark = root.classList.contains('dark')
+          let nextTheme: string
+          try {
+            nextTheme = setTheme(undefined, true) ?? 'system'
+          } catch {
+            nextTheme = wasDark ? 'light' : 'dark'
+            root.classList.toggle('dark', nextTheme === 'dark')
+            document
+              .querySelector('meta[name="theme-color"]')
+              ?.setAttribute('content', nextTheme === 'dark' ? '#0B0B10' : '#FCFCFD')
+          }
           darkModeBtn.dataset.theme = nextTheme
           return nextTheme
         }
@@ -153,8 +169,19 @@ const brandLabel = isHome ? config.title : ui.header.home
       })
 
       // 移动端菜单
-      this.querySelector('#toggleMenu')?.addEventListener('click', () => {
-        this.classList.toggle('expanded')
+      const menuButton = this.querySelector<HTMLButtonElement>('#toggleMenu')
+      const setMenuOpen = (open: boolean) => {
+        this.classList.toggle('expanded', open)
+        menuButton?.setAttribute('aria-expanded', String(open))
+      }
+      menuButton?.addEventListener('click', () => setMenuOpen(!this.classList.contains('expanded')))
+      this.querySelectorAll<HTMLAnchorElement>('#headerExpandContent a').forEach((link) =>
+        link.addEventListener('click', () => setMenuOpen(false))
+      )
+      this.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !this.classList.contains('expanded')) return
+        setMenuOpen(false)
+        menuButton?.focus()
       })
     }
   }

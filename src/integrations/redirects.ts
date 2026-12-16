@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 import type { AstroIntegration } from 'astro'
 import { parse as parseYaml } from 'yaml'
 
-import { normalizeSlug, SLUG_PATTERN } from '../utils/slug'
-import { tagToSlug } from '../utils/tag-slug'
+import { assertArticleSlugAvailable, normalizeSlug, SLUG_PATTERN } from '../utils/slug'
+import { assertUniqueTagSlugs, tagToSlug } from '../utils/tag-slug'
 
 type Redirect = {
   source: string
@@ -45,15 +45,30 @@ function readFrontmatter(file: string): Record<string, unknown> {
  * - /123
  * - https://doc.gezhibuge.com/123
  */
-function normalizeRedirectSource(value: string): string {
-  const withoutHost = value
-    .trim()
-    .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/]+/i, '')
-    .replace(/[?#].*$/, '')
-  return normalizeSlug(withoutHost)
+function normalizeRedirectSource(value: string, site: URL): string {
+  const input = value.trim()
+  if (/[?#]/.test(input)) {
+    throw new Error(`旧链接“${value}”不能包含查询参数或锚点，只填路径。`)
+  }
+
+  let pathname = input
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) {
+    let url: URL
+    try {
+      url = new URL(input)
+    } catch {
+      throw new Error(`旧链接“${value}”不是有效网址。`)
+    }
+    if (url.origin !== site.origin || url.username || url.password) {
+      throw new Error(`旧链接“${value}”必须属于本站 ${site.origin}。`)
+    }
+    pathname = url.pathname
+  }
+
+  return normalizeSlug(pathname)
 }
 
-function collectRedirects(contentDir: string): Redirect[] {
+function collectRedirects(contentDir: string, site: URL): Redirect[] {
   const files = walk(contentDir).filter((file) => /\.(md|mdx)$/.test(file))
   const articles = files.map((file) => {
     const data = readFrontmatter(file)
@@ -67,15 +82,15 @@ function collectRedirects(contentDir: string): Redirect[] {
       ? data.redirectFrom.filter((item): item is string => typeof item === 'string')
       : []
 
-    return { file, slug, sources, href: `/${slug}` }
-  })
+    return { file, slug, sources, href: `/${slug}`, draft: data.draft === true }
+  }).filter((article) => !article.draft)
 
   const slugSet = new Set(articles.map((article) => article.slug))
   const redirects = new Map<string, Redirect>()
 
   for (const article of articles) {
     for (const rawSource of article.sources) {
-      const source = normalizeRedirectSource(rawSource)
+      const source = normalizeRedirectSource(rawSource, site)
       if (!source) continue
       if (source === article.slug) continue
 
@@ -84,6 +99,8 @@ function collectRedirects(contentDir: string): Redirect[] {
           `${path.basename(article.file)} 的旧链接“${rawSource}”格式不正确。只填路径即可，例如 123、update/123，不要带查询参数或锚点。`
         )
       }
+
+      assertArticleSlugAvailable(source, path.basename(article.file))
 
       if (slugSet.has(source)) {
         throw new Error(
@@ -119,16 +136,20 @@ function collectTags(contentDir: string): string[] {
 
   for (const file of files) {
     const data = readFrontmatter(file)
+    if (data.draft === true) continue
     const list = Array.isArray(data.tags) ? data.tags : []
     for (const tag of list) {
       if (typeof tag === 'string' && tag.trim()) tags.add(tag.trim())
     }
   }
 
-  return [...tags]
+  const result = [...tags]
+  assertUniqueTagSlugs(result)
+  return result
 }
 
-function escapeHtml(value: string): string {  return value
+function escapeHtml(value: string): string {
+  return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -202,10 +223,10 @@ export default function redirectsIntegration(): AstroIntegration {
       },
       // 先校验一次，旧链接冲突时在构建一开始就报错，不必等整站编译完。
       'astro:build:start': () => {
-        collectRedirects(contentDir)
+        collectRedirects(contentDir, site)
       },
       'astro:build:done': ({ dir, logger }) => {
-        const redirects = collectRedirects(contentDir)
+        const redirects = collectRedirects(contentDir, site)
         if (!redirects.length) return
 
         const outDir = fileURLToPath(dir)

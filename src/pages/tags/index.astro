@@ -4,12 +4,13 @@ import { Button, Icon } from 'astro-pure/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ui from '@/i18n/zh-CN'
 import { getBlogPosts } from '@/utils/blog'
-import { tagHref } from '@/utils/tag-slug'
+import { assertUniqueTagSlugs, tagHref } from '@/utils/tag-slug'
 
 const allPosts = await getBlogPosts()
 const allTags = [...getUniqueTagsWithCount(allPosts)].sort(
   (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN')
 )
+assertUniqueTagSlugs(allTags.map(([tag]) => tag))
 
 const meta = {
   description: ui.tags.description,

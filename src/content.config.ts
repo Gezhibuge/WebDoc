@@ -2,11 +2,17 @@ import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
 
-function removeDupsAndLowerCase(array: string[]) {
-  if (!array.length) return array
-  const lowercaseItems = array.map((str) => str.toLowerCase())
-  const distinctItems = new Set(lowercaseItems)
-  return Array.from(distinctItems)
+function dedupeTags(tags: string[]) {
+  const seen = new Set<string>()
+  return tags.reduce<string[]>((unique, rawTag) => {
+    const tag = rawTag.trim()
+    const key = tag.toLowerCase()
+    if (tag && !seen.has(key)) {
+      seen.add(key)
+      unique.push(tag)
+    }
+    return unique
+  }, [])
 }
 
 // Define blog collection
@@ -49,12 +55,10 @@ const blog = defineCollection({
           color: z.string().optional()
         })
         .optional(),
-      tags: z.array(z.string()).default([]).transform(removeDupsAndLowerCase),
+      tags: z.array(z.string().trim().min(1)).default([]).transform(dedupeTags),
       language: z.string().optional(),
       draft: z.boolean().default(false),
-      pin: z.boolean().optional(),
-      // Special fields
-      comment: z.boolean().default(true)
+      pin: z.boolean().optional()
     })
 })
 

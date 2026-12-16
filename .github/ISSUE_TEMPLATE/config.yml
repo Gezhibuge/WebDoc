@@ -1,11 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: 👾 Chat
-    url: https://t.me/astro_pure
-    about: Chat with the community on Telegram
-  - name: 📘 Documentation
-    url: https://astro-pure.js.org/docs
-    about: Checkout the documentation for more information
-  - name: 💁 Discussion
-    url: https://github.com/cworld1/astro-theme-pure/discussions
-    about: 'This issue tracker is not for support questions. Leave a comment on the discussion board if you need help.'
+  - name: 📘 写作格式说明
+    url: https://doc.gezhibuge.com/guide/writing
+    about: 查看 Markdown 与 MDX 写作格式
+  - name: 💁 仓库讨论
+    url: https://github.com/Gezhibuge/WebDoc/discussions
+    about: 讨论网站使用与改进建议

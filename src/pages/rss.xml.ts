@@ -4,12 +4,16 @@ import type { CollectionEntry } from 'astro:content'
 import rss from '@astrojs/rss'
 import type { Root } from 'mdast'
 import rehypeStringify from 'rehype-stringify'
+import remarkGfm from 'remark-gfm'
+import remarkMath from 'remark-math'
+import remarkMdx from 'remark-mdx'
 import remarkParse from 'remark-parse'
 import remarkRehype from 'remark-rehype'
 import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 
 import config from 'virtual:config'
+import { expandFriendlySyntax } from '@/plugins/friendly-syntax.mjs'
 import { getBlogPosts, getPostHref } from '@/utils/blog'
 
 // Get dynamic import of images as a map collection
@@ -18,6 +22,127 @@ const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
 )
 
 const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
+  const body = expandFriendlySyntax(post.body)
+
+  function remarkPortableMath() {
+    return (tree: Root) => {
+      visit(tree, (node: any, index, parent) => {
+        if (node.type === 'inlineMath') {
+          node.type = 'text'
+          node.value = `$${node.value}$`
+        } else if (node.type === 'math' && parent && index !== undefined) {
+          ;(parent as any).children[index] = {
+            type: 'paragraph',
+            children: [{ type: 'text', value: `$$\n${node.value}\n$$` }]
+          }
+        }
+      })
+    }
+  }
+
+  // RSS has no Astro runtime, so retain the useful content and discard component chrome.
+  // This also keeps GFM, math, images, and fenced code readable in feed readers.
+  function remarkNormalizeMdx() {
+    return (tree: Root) => {
+      const normalize = (node: any) => {
+        if (!Array.isArray(node.children)) return
+
+        node.children = node.children.flatMap((child: any) => {
+          normalize(child)
+          if (!child.type?.startsWith('mdxJsx')) return [child]
+
+          const attributes: Record<string, string> = {}
+          for (const attribute of child.attributes ?? []) {
+            if (
+              attribute.type === 'mdxJsxAttribute' &&
+              typeof attribute.name === 'string' &&
+              typeof attribute.value === 'string'
+            ) {
+              attributes[attribute.name] = attribute.value
+            }
+          }
+          const children = child.children ?? []
+          const text = (value: string) => ({ type: 'text', value })
+          const paragraph = (...content: any[]) => ({ type: 'paragraph', children: content })
+          const name = child.name?.toLowerCase()
+
+          if (name === 'img' && attributes.src) {
+            return [{ type: 'image', url: attributes.src, alt: attributes.alt ?? '' }]
+          }
+
+          if (name === 'a' && attributes.href) {
+            return [{ type: 'link', url: attributes.href, children }]
+          }
+
+          if (name === 'download' && attributes.href) {
+            const label = [attributes.title || attributes.label || attributes.href, attributes.note]
+              .filter(Boolean)
+              .join(' — ')
+            return [
+              paragraph({
+                type: 'link',
+                url: attributes.href,
+                children: [text(label)]
+              })
+            ]
+          }
+
+          if (name === 'aside' && attributes.title) {
+            return [
+              {
+                type: 'blockquote',
+                children: [
+                  paragraph({ type: 'strong', children: [text(attributes.title)] }),
+                  ...children
+                ]
+              }
+            ]
+          }
+
+          if (name === 'tabitem' && attributes.label) {
+            return [
+              { type: 'heading', depth: 4, children: [text(attributes.label)] },
+              ...children
+            ]
+          }
+
+          if (name === 'collapse' && attributes.title) {
+            return [{ type: 'heading', depth: 4, children: [text(attributes.title)] }, ...children]
+          }
+
+          if (name === 'timeline') {
+            const events = child.attributes?.find((attribute: any) => attribute.name === 'events')
+            const source = typeof events?.value?.value === 'string' ? events.value.value : ''
+            const entries = [...source.matchAll(/date:\s*(['"])(.*?)\1\s*,\s*content:\s*(['"])(.*?)\3/gs)]
+            if (entries.length) {
+              return entries.flatMap((entry) => {
+                const date = entry[2] ?? ''
+                const content = entry[4] ?? ''
+                return [
+                  { type: 'heading', depth: 4, children: [text(date)] },
+                  paragraph(text(content))
+                ]
+              })
+            }
+          }
+
+          if (name === 'card' && attributes.heading) {
+            return [
+              { type: 'heading', depth: 4, children: [text(attributes.heading)] },
+              ...(attributes.subheading ? [paragraph(text(attributes.subheading))] : []),
+              ...children
+            ]
+          }
+
+          // Tabs, Steps, Collapse, Spoiler, and simple HTML wrappers add presentation only.
+          return children
+        })
+      }
+
+      normalize(tree)
+    }
+  }
+
   // Replace image links with the correct path
   function remarkReplaceImageLink() {
     /**
@@ -45,10 +170,15 @@ const renderContent = async (post: CollectionEntry<'blog'>, site: URL) => {
 
   const file = await unified()
     .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkMath)
+    .use(remarkPortableMath)
+    .use(remarkMdx)
+    .use(remarkNormalizeMdx)
     .use(remarkReplaceImageLink)
     .use(remarkRehype)
     .use(rehypeStringify)
-    .process(post.body)
+    .process(body)
 
   return String(file)
 }
@@ -60,7 +190,10 @@ const GET = async (context: AstroGlobal) => {
   return rss({
     // Basic configs
     trailingSlash: false,
-    xmlns: { h: 'http://www.w3.org/TR/html4/', atom: 'http://www.w3.org/2005/Atom' },
+    xmlns: {
+      atom: 'http://www.w3.org/2005/Atom',
+      media: 'http://search.yahoo.com/mrss/'
+    },
     stylesheet: '/scripts/pretty-feed-v3.xsl',
 
     // Contents
@@ -73,13 +206,22 @@ const GET = async (context: AstroGlobal) => {
         link: getPostHref(post),
         // `pubDate` intentionally stays on `publishDate` so aggregators do not re-flow an
         // edited post as new. `atom:updated` lets readers that support it detect the edit.
-        customData: `<h:img src="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />
-          <enclosure url="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />${
-            post.data.updatedDate
-              ? `
-          <atom:updated>${post.data.updatedDate.toISOString()}</atom:updated>`
-              : ''
-          }`,
+        customData: `${
+          post.data.heroImage
+            ? (() => {
+                const image =
+                  typeof post.data.heroImage.src === 'string'
+                    ? post.data.heroImage.src
+                    : post.data.heroImage.src.src
+                const url = new URL(image, siteUrl).href.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+                return `<media:content url="${url}" medium="image" />`
+              })()
+            : ''
+        }${
+          post.data.updatedDate
+            ? `<atom:updated>${post.data.updatedDate.toISOString()}</atom:updated>`
+            : ''
+        }`,
         content: await renderContent(post, siteUrl),
         ...post.data
       }))

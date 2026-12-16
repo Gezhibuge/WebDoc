@@ -15,7 +15,12 @@ const print = (result) => {
 }
 
 // 1. 先按源图生成响应式变体，保证 srcset 指向的文件真实存在。
-print(run(process.execPath, ['scripts/image-variants.mjs']))
+const variants = run(process.execPath, ['scripts/image-variants.mjs'])
+print(variants)
+if (variants.error || variants.status !== 0) {
+  console.error('[build] 响应式图片生成失败，停止构建。')
+  process.exit(variants.status || 1)
+}
 
 // 2. 依次执行主题检查、类型检查与静态构建。
 //    直接用 node 调用各包的入口脚本，避免依赖 npm/pnpm 外壳与 .cmd shim。

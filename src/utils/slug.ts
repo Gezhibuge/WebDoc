@@ -15,3 +15,29 @@ export function normalizeSlug(value: string): string {
 
 export const SLUG_PATTERN =
   /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*$/
+
+export const RESERVED_ROUTE_SEGMENTS = new Set([
+  'about',
+  'archives',
+  'blog',
+  'cursors',
+  'favicon',
+  'files',
+  'fonts',
+  'icons',
+  'images',
+  'page',
+  'pagefind',
+  'scripts',
+  'search',
+  'tags',
+  '404'
+])
+
+export function assertArticleSlugAvailable(slug: string, source: string): void {
+  const normalized = normalizeSlug(slug)
+  const firstSegment = normalized.split('/')[0]
+  if (RESERVED_ROUTE_SEGMENTS.has(firstSegment)) {
+    throw new Error(`${source} 的 slug “${slug}”占用了站点保留路由 /${firstSegment}`)
+  }
+}

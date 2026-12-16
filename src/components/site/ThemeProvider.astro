@@ -5,7 +5,10 @@ import config from 'virtual:config'
 {/* 首屏前用内联脚本决定主题，避免闪白。 */}
 <script is:inline>
   ;(function () {
-    var theme = localStorage.getItem('theme')
+    var theme = null
+    try {
+      theme = localStorage.getItem('theme')
+    } catch {}
     if (!theme || theme === 'system') {
       theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     }

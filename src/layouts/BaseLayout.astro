@@ -106,10 +106,23 @@ const {
     <script>
       import { showToast } from 'astro-pure/utils'
 
+      const getStored = (key: string) => {
+        try {
+          return localStorage.getItem(key)
+        } catch {
+          return null
+        }
+      }
+      const store = (key: string, value: string) => {
+        try {
+          localStorage.setItem(key, value)
+        } catch {}
+      }
+
       // 默认跟随系统：没有保存过偏好，或偏好为 system 时，
       // 每次页面重新显示都重新读取一次系统主题。
       const syncSystemTheme = () => {
-        const stored = localStorage.getItem('theme')
+        const stored = getStored('theme')
         if (stored && stored !== 'system') return
         const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches
         document.documentElement.classList.toggle('dark', isDark)
@@ -131,7 +144,7 @@ const {
         (window as Window & { __lenis?: LenisControl }).__lenis ?? null
 
       // 代码块：Shift + 滚轮横向滚动，Ctrl/Meta + 滚轮只调整代码字号。
-      let codeFontSize = Number.parseFloat(localStorage.getItem('code-font-size-v2') || '') || 0
+      let codeFontSize = Number.parseFloat(getStored('code-font-size-v2') || '') || 0
       const applyCodeFontSize = () => {
         if (!codeFontSize) return
         document.querySelectorAll<HTMLElement>('.astro-code').forEach((block) => {
@@ -237,7 +250,7 @@ const {
         if (codeFontTarget && codeFontSize) {
           codeFontSize = codeFontTarget
           applyCodeFontSize()
-          localStorage.setItem('code-font-size-v2', String(codeFontSize))
+          store('code-font-size-v2', String(codeFontSize))
         }
         codeFontAnchor = null
         getLenis()?.start()
@@ -384,14 +397,10 @@ const {
                 lerp: 0.2,
                 wheelMultiplier: 0.95,
                 smoothWheel: true,
-                anchors: true
+                anchors: true,
+                autoRaf: true
               })
               ;(window as Window & { __lenis?: typeof lenis }).__lenis = lenis
-              const raf = (time: number) => {
-                lenis.raf(time)
-                window.requestAnimationFrame(raf)
-              }
-              window.requestAnimationFrame(raf)
             } catch {
               // 平滑滚动加载失败时保留浏览器原生滚动。
             }

@@ -90,3 +90,15 @@ export function slugToTag(slug: string, tags: Iterable<string>): string | undefi
   }
   return undefined
 }
+
+export function assertUniqueTagSlugs(tags: Iterable<string>): void {
+  const owners = new Map<string, string>()
+  for (const tag of tags) {
+    const slug = tagToSlug(tag).toLowerCase()
+    const previous = owners.get(slug)
+    if (previous && previous !== tag) {
+      throw new Error(`标签“${previous}”和“${tag}”都映射到 /tags/${slug}，请调整 src/utils/tag-slug.ts`)
+    }
+    owners.set(slug, tag)
+  }
+}

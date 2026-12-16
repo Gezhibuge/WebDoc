@@ -1,8 +1,8 @@
-# Astro Pure Docs
+# 鸽纸不鸽 · 个人文档库
 
-一个基于 [Astro](https://astro.build/) 和 [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure) 的静态文档 / 博客站点模板。
+基于 [Astro](https://astro.build/) 与 [Astro Theme Pure](https://github.com/cworld1/astro-theme-pure) 构建的静态个人文档网站。
 
-适合用来搭建教程库、产品文档、更新公告或个人笔记站。内容在浏览器里通过 [Pages CMS](https://pagescms.org/) 编辑，保存到 GitHub，再由 Cloudflare Pages 构建为纯静态网站。
+本站用于存放个人教程、技术笔记与项目文档。文章通过 [Pages CMS](https://pagescms.org/) 编辑并保存到 GitHub，再由 Cloudflare Pages 构建为纯静态网站。
 
 ## 特性
 
@@ -64,7 +64,7 @@ src/
     [...id].astro           文章根路径 /<slug>
     blog/[...page].astro    文章列表 /blog
   site.config.ts            站点标题、导航、页脚、语言
-  styles/                   全局样式
+  assets/styles/            全局样式
 public/
   favicon/                  站点图标
   images/                   Pages CMS 图片上传目录
@@ -84,7 +84,6 @@ tags:
   - 教程
 draft: false
 pin: false
-comment: false
 ---
 
 正文从这里开始。
@@ -101,7 +100,6 @@ comment: false
 | `tags` | 否 | 标签数组 |
 | `draft` | 否 | 草稿，生产构建中隐藏 |
 | `pin` | 否 | 置顶 |
-| `comment` | 否 | 预留的评论开关 |
 
 ### URL 规则
 

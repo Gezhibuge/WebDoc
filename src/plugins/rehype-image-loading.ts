@@ -3,6 +3,7 @@ import path from 'node:path'
 
 import sharp from 'sharp'
 import { visit } from 'unist-util-visit'
+import { imageVariantHash } from '../utils/image-variants.mjs'
 
 type ImageSize = { width: number; height: number }
 
@@ -15,7 +16,10 @@ async function readLocalImageSize(src: string): Promise<ImageSize | null> {
   const clean = decodeURIComponent(src.split(/[?#]/)[0])
   if (sizeCache.has(clean)) return sizeCache.get(clean) ?? null
 
-  const file = path.join(process.cwd(), 'public', clean.replace(/^\//, ''))
+  const imageRoot = path.resolve(process.cwd(), 'public/images')
+  const file = path.resolve(imageRoot, clean.slice('/images/'.length))
+  const relativePath = path.relative(imageRoot, file)
+  if (relativePath.startsWith('..') || path.isAbsolute(relativePath)) return null
   if (!fs.existsSync(file)) {
     sizeCache.set(clean, null)
     return null
@@ -41,7 +45,7 @@ async function readLocalImageSize(src: string): Promise<ImageSize | null> {
  *
  * - 宽高避免懒加载图片撑高页面，修复目录跳转偏移
  * - srcset 让移动端只下载需要的尺寸，变体由 scripts/image-variants.mjs 提前生成
- * - 第一张图提前加载，其余懒加载
+ * - 正文图片默认懒加载；封面图仍由页面布局优先加载
  */
 export default function rehypeImageLoading() {
   return async (tree: any) => {
@@ -51,10 +55,9 @@ export default function rehypeImageLoading() {
       if (node.tagName === 'img') images.push(node)
     })
 
-    let imageIndex = 0
     for (const node of images) {
       node.properties = node.properties || {}
-      if (!node.properties.loading) node.properties.loading = imageIndex === 0 ? 'eager' : 'lazy'
+      if (!node.properties.loading) node.properties.loading = 'lazy'
       if (!node.properties.decoding) node.properties.decoding = 'async'
 
       const src = typeof node.properties.src === 'string' ? node.properties.src : ''
@@ -65,29 +68,32 @@ export default function rehypeImageLoading() {
           node.properties.height = size.height
 
           if (!node.properties.srcset && src.startsWith('/images/')) {
-            const ext = path.extname(src)
-            const base = src.slice(0, -ext.length)
+            const imagePath = decodeURIComponent(src.split(/[?#]/)[0])
+            const relativePath = imagePath.slice('/images/'.length)
+            const ext = path.extname(relativePath)
+            const base = relativePath.slice(0, -ext.length)
+            const sourceFile = path.resolve(process.cwd(), 'public/images', relativePath)
+            const hash = imageVariantHash(fs.readFileSync(sourceFile))
+            const variantBase = `/_image-variants/${base}-${hash}`
             const variants = WIDTHS.filter((width) => {
               if (size.width < width) return false
               const file = path.join(
                 process.cwd(),
-                'public',
-                `${decodeURIComponent(base)}-${width}.webp`.replace(/^\//, '')
+                'public/_image-variants',
+                `${base}-${hash}-${width}.webp`
               )
               return fs.existsSync(file)
             })
 
             if (variants.length) {
               node.properties.srcset = variants
-                .map((width) => `${base}-${width}.webp ${width}w`)
+                .map((width) => `${variantBase}-${width}.webp ${width}w`)
                 .join(', ')
               node.properties.sizes = '(max-width: 860px) 100vw, 760px'
             }
           }
         }
       }
-
-      imageIndex++
     }
   }
 }

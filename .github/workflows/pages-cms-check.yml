@@ -1,12 +1,8 @@
 name: Check docs
 
 on:
+  pull_request:
   workflow_dispatch:
-    inputs:
-      payload:
-        description: Pages CMS payload as JSON
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -20,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -31,17 +27,17 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check local media references
+      - name: Check media references and image alt text
         run: node scripts/check-content.mjs
 
       # 图片变体是纯派生文件，缓存后重复检查只需几秒。
       - name: Cache image variants
-        uses: actions/cache@v4
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
         with:
-          path: public/images
-          key: image-variants-${{ hashFiles('public/images/**/*.{png,jpg,jpeg,webp}') }}
+          path: .image-cache-v2
+          key: image-variants-v2-${{ hashFiles('public/images/**/*.{png,jpg,jpeg,webp}') }}
           restore-keys: |
-            image-variants-
+            image-variants-v2-
 
       - name: Build and validate MDX
         run: npm run build

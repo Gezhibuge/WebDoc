@@ -1,4 +1,4 @@
-import type { CardListData, Config, IntegrationUserConfig, ThemeUserConfig } from 'astro-pure/types'
+import type { Config, IntegrationUserConfig, ThemeUserConfig } from 'astro-pure/types'
 
 import pageInfo from './data/page-info.json'
 
@@ -105,18 +105,8 @@ export const integ: IntegrationUserConfig = {
       className: 'zoomable'
     }
   },
-  // 关闭 Waline 评论，避免加载第三方评论服务和英文界面。
-  waline: {
-    enable: false,
-    showMeta: false,
-    emoji: [],
-    additionalConfigs: {}
-  }
-}
-
-export const terms: CardListData = {
-  title: '站点条款',
-  list: []
+  // 留作主题配置项；评论组件未载入，本站不会请求 Waline。
+  waline: { enable: false }
 }
 
 const config = { ...theme, integ } as Config
