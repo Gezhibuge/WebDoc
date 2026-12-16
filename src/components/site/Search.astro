@@ -159,29 +159,33 @@ import ui from '@/i18n/zh-CN'
 
         const applyDateFilter = () => {
           const hasDate = Boolean(selectedDate)
+          const query = document
+            .querySelector<HTMLInputElement>('.pagefind-ui__search-input')
+            ?.value.trim()
           document.documentElement.classList.toggle('has-date-filter', hasDate)
           trigger.classList.toggle('has-value', hasDate)
 
           let staticCount = 0
-          document.querySelectorAll<HTMLElement>('#all-posts > ul > li').forEach((item) => {
-            const visible = !hasDate || item.dataset.publishDate === selectedDate
-            item.hidden = !visible
-            if (visible) staticCount += 1
-          })
-
           let resultCount = 0
-          document.querySelectorAll<HTMLElement>('#site-search .pagefind-ui__result').forEach((item) => {
-            const link = item.querySelector<HTMLAnchorElement>('.pagefind-ui__result-link')
-            const visible =
-              !hasDate || postDates[normalizePath(link?.getAttribute('href') || '')] === selectedDate
-            item.hidden = !visible
-            if (visible) resultCount += 1
-          })
+          if (query) {
+            document.querySelectorAll<HTMLElement>('#site-search .pagefind-ui__result').forEach((item) => {
+              const link = item.querySelector<HTMLAnchorElement>('.pagefind-ui__result-link')
+              const visible =
+                !hasDate || postDates[normalizePath(link?.getAttribute('href') || '')] === selectedDate
+              item.hidden = !visible
+              if (visible) resultCount += 1
+            })
+          } else {
+            document.querySelectorAll<HTMLElement>('#all-posts > ul > li').forEach((item) => {
+              const visible = !hasDate || item.dataset.publishDate === selectedDate
+              item.hidden = !visible
+              if (visible) staticCount += 1
+            })
+          }
 
-          const query = document.querySelector<HTMLInputElement>('.pagefind-ui__search-input')?.value.trim()
           const count = query ? resultCount : staticCount
           const allPostsCount = document.querySelector<HTMLElement>('#all-posts-count')
-          if (allPostsCount) allPostsCount.textContent = `${staticCount} 篇`
+          if (allPostsCount && !query) allPostsCount.textContent = `${staticCount} 篇`
           status.textContent = hasDate ? `已筛选 · ${count} 篇` : ''
           selectedLabel.textContent = hasDate ? `已选 ${selectedDate}` : '未选择日期'
 

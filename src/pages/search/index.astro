@@ -1,6 +1,5 @@
 ---
 import { Button } from 'astro-pure/user'
-import PostPreview from '@/components/blog/PostPreview.astro'
 import Search from '@/components/site/Search.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import ui from '@/i18n/zh-CN'
@@ -47,14 +46,35 @@ const meta = {
 
       {
         posts.length > 0 && (
-          <section class='mt-12 animate' id='all-posts' aria-label='全部文章'>
+          <section
+            class='mt-12 animate'
+            id='all-posts'
+            aria-label='全部文章'
+            data-pagefind-ignore
+          >
             <div class='mb-4 flex items-end justify-between gap-4'>
               <h2 class='text-xl font-medium'>全部文章</h2>
               <span class='text-sm text-muted-foreground' id='all-posts-count'>{posts.length} 篇</span>
             </div>
-            <ul class='flex flex-col gap-y-3 text-start'>
+            <ul class='flex flex-col gap-2 text-start'>
               {posts.map((post) => (
-                <PostPreview post={post} detailed />
+                <li data-publish-date={post.data.publishDate.toISOString().slice(0, 10)}>
+                  <a
+                    class='group flex items-center gap-4 rounded-xl border bg-background px-4 py-3 transition-colors hover:border-primary/40 hover:bg-muted'
+                    href={getPostHref(post)}
+                  >
+                    <time
+                      class='shrink-0 text-xs text-muted-foreground'
+                      datetime={post.data.publishDate.toISOString()}
+                    >
+                      {post.data.publishDate.toISOString().slice(0, 10)}
+                    </time>
+                    <span class='min-w-0 flex-1 truncate font-medium group-hover:text-primary'>
+                      {post.data.title}
+                    </span>
+                    <span class='text-muted-foreground transition-transform group-hover:translate-x-1'>↗</span>
+                  </a>
+                </li>
               ))}
             </ul>
           </section>

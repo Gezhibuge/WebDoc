@@ -14,8 +14,8 @@
     "check": "astro check",
     "astro": "astro",
     "pure": "astro-pure",
-    "format": "prettier --write  '**/*.{js,jsx,ts,tsx,md,mdx,astro}'",
-    "lint": "eslint 'src/**/*.{js,ts,jsx,tsx,astro}'",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,md,mdx,astro}\"",
+    "lint": "eslint \"src/**/*.{js,ts,jsx,tsx,astro}\"",
     "yijiansilian": "npm run lint && npm run sync && npm run check && npm run format"
   },
   "dependencies": {
