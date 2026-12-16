@@ -16,13 +16,7 @@ const VARIANT_DIR = 'public/_image-variants'
 const CACHE_DIR = '.image-cache-v2'
 const WIDTHS = [640, 960, 1280]
 
-let sharp = null
-try {
-  sharp = (await import('sharp')).default
-} catch {
-  console.warn('[image-variants] 未安装 sharp，跳过变体生成')
-  process.exit(0)
-}
+const sharp = (await import('sharp')).default
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return []
