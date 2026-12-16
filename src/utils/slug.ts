@@ -26,6 +26,7 @@ export const RESERVED_ROUTE_SEGMENTS = new Set([
   'fonts',
   'icons',
   'images',
+  'index',
   'page',
   'pagefind',
   'scripts',
