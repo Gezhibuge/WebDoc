@@ -1,4 +1,4 @@
-import { clsx, type ClassValue } from './clsx'
+import { clsx, type ClassValue } from './clsx.ts'
 
 /**
  * Removes duplicate whitespace-separated class tokens while preserving order.
