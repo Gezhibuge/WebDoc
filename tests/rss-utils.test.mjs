@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { absoluteFeedUrl, escapeXmlAttribute } from '../scripts/lib/rss-utils.mjs'
+import { absoluteFeedUrl, escapeXmlAttribute } from '../src/utils/rss-utils.ts'
 
 test('absoluteFeedUrl resolves root-relative and relative feed image paths', () => {
   const site = new URL('https://doc.example/')

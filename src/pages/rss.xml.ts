@@ -11,7 +11,7 @@ import { visit } from 'unist-util-visit'
 
 import config from 'virtual:config'
 import { getBlogPosts, getPostHref } from '@/utils/blog'
-import { absoluteFeedUrl, escapeXmlAttribute } from '../../scripts/lib/rss-utils.mjs'
+import { absoluteFeedUrl, escapeXmlAttribute } from '@/utils/rss-utils'
 
 // Get dynamic import of images as a map collection
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
