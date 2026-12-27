@@ -8,7 +8,7 @@ export function simpleMerge(...classes: string[]): string {
   const uniqueClasses = new Set<string>()
 
   for (const value of classes) {
-    for (const token of value.split(/\\s+/)) {
+    for (const token of value.trim().split(/\s+/)) {
       if (token) uniqueClasses.add(token)
     }
   }
