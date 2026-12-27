@@ -32,8 +32,10 @@ function walk(dir) {
   })
 }
 
-function contentHash(file) {
-  return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 16)
+async function contentHash(file) {
+  const hash = crypto.createHash('sha256')
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk)
+  return hash.digest('hex').slice(0, 16)
 }
 
 function atomicCopy(source, target) {
@@ -92,7 +94,7 @@ async function worker() {
 
       const base = file.replace(EXT_RE, '')
       const relative = path.relative(PUBLIC_DIR, base)
-      const hash = contentHash(file)
+      const hash = await contentHash(file)
       const cacheBase = path.join(CACHE_DIR, `${relative}-${hash}-q${QUALITY}`)
 
       for (const width of WIDTHS) {
