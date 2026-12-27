@@ -16,7 +16,6 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
       'Invalid config passed to astro-pure integration',
       'The astro-pure integration expects a right configuration object with at least a `title` property.\n\n'
     )
-  const integrations: AstroIntegration[] = []
   const remarkPlugins: RemarkPlugins = []
   const rehypePlugins: RehypePlugins = []
 
@@ -29,10 +28,6 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
           opts,
           'Invalid config passed to astro-pure integration'
         )
-
-        // Add built-in integrations only if they are not already added by the user through the
-        // config or by a plugin.
-        const allIntegrations = [...config.integrations, ...integrations]
 
         // Add supported remark plugins based on user config.
         if (userConfig.integ.mediumZoom.enable)
@@ -49,11 +44,6 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
         ])
         // Add image caption support
         if (userConfig.content.imageCaption) rehypePlugins.push(rehypeImageCaption)
-
-        // Add integrations immediately after Starlight in the config array.
-        // This ensures users can add integrations before/after Starlight and we respect that order.
-        const selfIndex = config.integrations.findIndex((i) => i.name === 'astro-pure')
-        config.integrations.splice(selfIndex + 1, 0, ...integrations)
 
         updateConfig({
           vite: {

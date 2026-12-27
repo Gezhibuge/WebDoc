@@ -137,3 +137,7 @@ The application now registers `@astrojs/mdx` explicitly in `astro.config.ts` wit
 ## UnoCSS integration ownership split
 
 UnoCSS is now registered explicitly by the WebDoc application in `astro.config.ts` using the same `injectReset: true` option that was previously injected by the theme. The vendored `astro-pure` integration no longer imports or auto-adds `@unocss/astro`. This is an ownership-only move: `uno.config.ts`, utility classes, presets, shortcuts, and reset behavior are intentionally unchanged. Dependency pruning is deferred until a separate import/reference audit confirms which packages are still needed by the theme package and application.
+
+## Empty integration-injection scaffolding cleanup
+
+After Pagefind, Sitemap, MDX, and UnoCSS ownership moved to the application config, the theme integration's internal `integrations` array became permanently empty. Its duplicate-name check and insertion splice therefore had no effect. Removed this dead scaffolding while preserving the theme integration's actual responsibilities: config validation, remark/rehype transforms, Vite virtual user config, scoped style strategy, and prefetch defaults.
