@@ -67,3 +67,40 @@ Next implementation task:
 5. Keep this experiment branch isolated until the full matrix passes.
 
 No Astro version was changed in this update.
+
+## Integration surface audit (upstream source inspected)
+
+The integration entrypoint is `packages/pure/index.ts`. It is not merely a wrapper around Astro; it performs several runtime/build-time jobs:
+
+- Adds `@astrojs/sitemap`, `@astrojs/mdx`, and UnoCSS unless already configured.
+- Injects `remarkAddZoomable` (conditional), `remarkReadingTime`, `rehypeExternalLinks`, and optional `rehypeImageCaption`.
+- Installs a Vite plugin that provides virtual user configuration.
+- Sets `scopedStyleStrategy: 'where'`.
+- Supplies a default hover prefetch configuration only when the project has not configured prefetch.
+- Creates the Pagefind index in `astro:build:done` when enabled and closes the Pagefind API in a `finally` block.
+- Exposes a CLI for check/new/info/help; WebDoc's build script currently invokes `astro-pure check`.
+
+This means a safe local fork must preserve more than components. In particular, the Pagefind build hook, virtual config plugin, generated content behavior, MDX integration ordering, and CLI check behavior must be explicitly inventoried before code is removed.
+
+## WebDoc-specific integration observations
+
+- WebDoc imports only the default `AstroPureIntegration` from the package in `astro.config.ts`; no direct package subpath imports were identified in the current configuration scan.
+- WebDoc separately configures its own Remark/Rehype plugins and Shiki transformers. The local fork must merge these with its own plugin additions without overwriting either set.
+- The local config already includes a custom Vite plugin (`friendlyMdx()`), so Vite 8 compatibility must be tested against both that plugin and the theme's `vitePluginUserConfig`.
+- The build script calls `astro-pure check`; either retain that CLI path or replace it with a tested equivalent before removing the package.
+- Do not remove theme components merely because their usage was not obvious from the initial config scan. Use a complete import/reference inventory first.
+
+## Baseline CI status
+
+The previous baseline run on the untouched Astro 6 dependency graph completed successfully. It proves the experiment branch can run the existing workflow, not Astro 7 compatibility.
+
+## Next implementation gate
+
+Before vendoring code, produce an import/reference inventory for:
+1. all imports from `astro-pure` in source, config, and scripts;
+2. every theme component used by WebDoc and transitive imports;
+3. every integration hook and virtual module dependency;
+4. CLI commands used in CI/build;
+5. package license and attribution files.
+
+Only after this inventory should a local package be created. Keep it behavior-identical in its first commit; defer code deletion until after Astro 7 passes the full test matrix.
