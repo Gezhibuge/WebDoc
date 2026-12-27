@@ -129,3 +129,7 @@ Pagefind indexing has been moved out of the vendored `astro-pure` integration in
 ## Sitemap integration ownership split
 
 Sitemap generation is now registered directly by the WebDoc application in `astro.config.ts`, immediately after the theme integration. The vendored `astro-pure` package no longer imports or auto-injects `@astrojs/sitemap`. This makes deployment metadata an application concern while retaining the same official integration and site configuration. MDX and UnoCSS remain theme-managed until their own compatibility and configuration paths are separated.
+
+## MDX integration ownership split
+
+The application now registers `@astrojs/mdx` explicitly in `astro.config.ts` with the same `optimize: true` option previously injected by the vendored theme. The theme no longer imports or auto-adds the MDX integration. This preserves the existing MDX compiler optimization while making content-format support visible and testable at the application boundary. The project remains MDX-only at the authoring layer; this change does not remove the theme's reading-time, image zoom, external-link, or image-caption remark/rehype plugins, which are separate content transforms and will be reviewed independently.

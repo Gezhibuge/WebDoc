@@ -1,3 +1,4 @@
+import mdx from '@astrojs/mdx'
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
 import AstroPureIntegration from 'astro-pure'
 import sitemap from '@astrojs/sitemap'
@@ -118,6 +119,8 @@ export default defineConfig({
   // [Integrations]
   integrations: [
     AstroPureIntegration(config),
+    // Explicit application ownership: MDX is a site content-format decision, not a theme side effect.
+    mdx({ optimize: true }),
     // Site-level sitemap ownership keeps the theme package independent of deployment output.
     sitemap(),
     // 索引先于旧链接页面生成，避免把重定向页收录进搜索结果。
