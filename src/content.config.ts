@@ -25,7 +25,11 @@ const blog = defineCollection({
           /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*$/,
           'slug 只能包含英文字母、数字、连字符和 / 分隔的分类'
         )
-        .optional()\n        .refine(\n          (slug) => !slug || !isReservedSlug(slug),\n          'slug 的第一段不能使用 about、archives、blog、page、robots.txt、rss.xml、search 或 tags'\n        ),
+        .optional()
+        .refine(
+          (slug) => !slug || !isReservedSlug(slug),
+          'slug 的第一段不能使用 about、archives、blog、page、robots.txt、rss.xml、search 或 tags'
+        ),
       redirectFrom: z.array(z.string().trim().max(300)).default([]),
       updatedDate: z.coerce.date().optional(),
       heroImage: z
