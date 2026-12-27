@@ -26,7 +26,7 @@ interface ReadingTimeResult {
  * @returns {boolean} - Returns true if the character is CJK, otherwise false
  */
 function isCJK(char: string): boolean {
-  const code = char.charCodeAt(0)
+  const code = char.codePointAt(0) ?? 0
   return CJK_RANGES.some(([start, end]) => code >= start && code <= end)
 }
 
