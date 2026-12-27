@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 import type { AstroIntegration } from 'astro'
 import { parse as parseYaml } from 'yaml'
 
-import { normalizeSlug, SLUG_PATTERN } from '../utils/slug'
+import { isReservedSlug, normalizeSlug, SLUG_PATTERN } from '../utils/slug'
 import { tagToSlug } from '../utils/tag-slug'
 
 type Redirect = {
@@ -54,13 +54,13 @@ function normalizeRedirectSource(value: string): string {
 }
 
 function collectRedirects(contentDir: string): Redirect[] {
-  const files = walk(contentDir).filter((file) => /\.(md|mdx)$/.test(file))
+  const files = walk(contentDir).filter((file) => /\.mdx$/.test(file))
   const articles = files.map((file) => {
     const data = readFrontmatter(file)
     const relative = path
       .relative(contentDir, file)
       .replace(/\\/g, '/')
-      .replace(/\.(md|mdx)$/, '')
+      .replace(/\.mdx$/, '')
     const rawSlug = typeof data.slug === 'string' ? data.slug : relative
     const slug = normalizeSlug(rawSlug)
     const sources = Array.isArray(data.redirectFrom)
@@ -70,6 +70,21 @@ function collectRedirects(contentDir: string): Redirect[] {
     return { file, slug, sources, href: `/${slug}` }
   })
 
+  const owners = new Map<string, string>()
+  for (const article of articles) {
+    if (isReservedSlug(article.slug)) {
+      throw new Error(
+        `${path.basename(article.file)} 的 slug“${article.slug}”使用了站点保留路由，请修改第一段。`
+      )
+    }
+    const previous = owners.get(article.slug)
+    if (previous) {
+      throw new Error(
+        `文章 slug 重复：“${article.slug}”同时出现在 ${previous} 和 ${path.basename(article.file)}。`
+      )
+    }
+    owners.set(article.slug, path.basename(article.file))
+  }
   const slugSet = new Set(articles.map((article) => article.slug))
   const redirects = new Map<string, Redirect>()
 
@@ -114,7 +129,7 @@ function collectRedirects(contentDir: string): Redirect[] {
  * 标签页地址已经改成英文短名，中文名那份需要一条 301 兜底。
  */
 function collectTags(contentDir: string): string[] {
-  const files = walk(contentDir).filter((file) => /\.(md|mdx)$/.test(file))
+  const files = walk(contentDir).filter((file) => /\.mdx$/.test(file))
   const tags = new Set<string>()
 
   for (const file of files) {

@@ -25,3 +25,17 @@ test('SLUG_PATTERN rejects unsafe or malformed paths', () => {
     assert.equal(SLUG_PATTERN.test(value), false, value)
   }
 })
+
+import { isReservedSlug } from '../src/utils/slug.ts'
+
+test('reserved first-level routes are rejected even for nested slugs', () => {
+  for (const value of ['about', 'ABOUT', 'tags/new-tag', 'search/results', 'archives/2026', 'blog/post']) {
+    assert.equal(isReservedSlug(value), true, value)
+  }
+})
+
+test('ordinary article routes remain available', () => {
+  for (const value of ['welcome', 'update/123', 'guide/install', 'unreal/uds']) {
+    assert.equal(isReservedSlug(value), false, value)
+  }
+})

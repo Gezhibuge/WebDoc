@@ -15,3 +15,20 @@ export function normalizeSlug(value: string): string {
 
 export const SLUG_PATTERN =
   /^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*$/
+
+/** First-level routes owned by the site and unavailable to article slugs. */
+export const RESERVED_SLUGS = new Set([
+  'about',
+  'archives',
+  'blog',
+  'page',
+  'robots.txt',
+  'rss.xml',
+  'search',
+  'tags'
+])
+
+export function isReservedSlug(value: string): boolean {
+  const firstSegment = normalizeSlug(value).split('/')[0]
+  return RESERVED_SLUGS.has(firstSegment)
+}
