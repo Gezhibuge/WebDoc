@@ -174,3 +174,13 @@ Therefore, the earlier edits to `packages/pure/index.ts` and its CLI are current
 5. Only after that gate passes should integration-ownership claims and further dependency pruning be treated as runtime changes.
 
 Until step 4 passes, the local package work is preparatory and Astro remains on the npm-installed `astro-pure@1.4.9`. This correction supersedes earlier statements that the application was already using a local theme package.
+
+## Local theme manifest preparation
+
+Prepared `packages/pure/package.json` for a future local-package switch based on direct source imports:
+
+- Removed application-owned integration packages from the local theme's dependency list: MDX, Sitemap, UnoCSS integration/reset, Pagefind indexing CLI, and the UnoCSS engine.
+- Kept the actual theme runtime imports: Pagefind's UI, `hast-util-select`, `node-html-parser`, `rehype`, and `unist-util-visit`.
+- Declared Astro as a peer dependency (currently `^6.4.8`) and pinned the current Astro/type toolchain for package-local development.
+
+This is preparation only: the root app still resolves registry `astro-pure@1.4.9`, and the root lockfile was intentionally not edited. The next gate remains a real local dependency switch with npm-generated lockfile followed by clean CI. A source-level regression test now guards the intended local manifest boundary. This does not yet establish runtime package ownership.

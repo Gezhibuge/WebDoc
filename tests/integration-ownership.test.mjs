@@ -29,3 +29,15 @@ test('build pipeline runs required checks directly without theme no-op check', a
   const astroBuildStep = build.indexOf("['astro build', ['node_modules/astro/bin/astro.mjs', 'build']]")
   assert.ok(imageStep >= 0 && astroCheckStep > imageStep && astroBuildStep > astroCheckStep)
 })
+
+test('local theme manifest excludes app-owned integrations and declares source imports', async () => {
+  const manifest = JSON.parse(await read('../packages/pure/package.json'))
+  const dependencies = manifest.dependencies ?? {}
+  for (const packageName of ['@astrojs/mdx', '@astrojs/sitemap', '@unocss/astro', '@unocss/reset', 'pagefind', 'unocss']) {
+    assert.ok(!(packageName in dependencies), `local theme must not own app integration dependency: ${packageName}`)
+  }
+  for (const packageName of ['@pagefind/default-ui', 'hast-util-select', 'node-html-parser', 'rehype', 'unist-util-visit']) {
+    assert.ok(packageName in dependencies, `local theme source requires declared dependency: ${packageName}`)
+  }
+  assert.equal(manifest.peerDependencies?.astro, '^6.4.8')
+})
