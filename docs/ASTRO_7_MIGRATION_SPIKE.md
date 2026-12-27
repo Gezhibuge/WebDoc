@@ -125,3 +125,7 @@ The vendored theme CLI previously created `.md` files by default and required `-
 ## Pagefind integration ownership split
 
 Pagefind indexing has been moved out of the vendored `astro-pure` integration into the application-owned `src/integrations/pagefind.ts`. The app now registers it explicitly after `AstroPureIntegration` and before the redirects integration. This preserves the existing build order: index the completed static output first, then emit legacy redirect pages so they remain excluded from search. The enable flag continues to come from `integ.pagefind`; no search UI or index output path behavior is intentionally changed.
+
+## Sitemap integration ownership split
+
+Sitemap generation is now registered directly by the WebDoc application in `astro.config.ts`, immediately after the theme integration. The vendored `astro-pure` package no longer imports or auto-injects `@astrojs/sitemap`. This makes deployment metadata an application concern while retaining the same official integration and site configuration. MDX and UnoCSS remain theme-managed until their own compatibility and configuration paths are separated.

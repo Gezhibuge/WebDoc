@@ -2,7 +2,6 @@
 import type { AstroIntegration, RehypePlugins, RemarkPlugins } from 'astro'
 // Integrations
 import mdx from '@astrojs/mdx'
-import sitemap from '@astrojs/sitemap'
 import UnoCSS from '@unocss/astro'
 import { AstroError } from 'astro/errors'
 
@@ -36,9 +35,6 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
         // Add built-in integrations only if they are not already added by the user through the
         // config or by a plugin.
         const allIntegrations = [...config.integrations, ...integrations]
-        if (!allIntegrations.find(({ name }) => name === '@astrojs/sitemap')) {
-          integrations.push(sitemap())
-        }
         if (!allIntegrations.find(({ name }) => name === '@astrojs/mdx')) {
           integrations.push(mdx({ optimize: true }))
         }

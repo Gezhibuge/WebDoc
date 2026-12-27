@@ -1,5 +1,6 @@
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
 import AstroPureIntegration from 'astro-pure'
+import sitemap from '@astrojs/sitemap'
 import { defineConfig, svgoOptimizer } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
@@ -116,10 +117,9 @@ export default defineConfig({
 
   // [Integrations]
   integrations: [
-    // astro-pure will automatically add sitemap, mdx & unocss
-    // sitemap(),
-    // mdx(),
     AstroPureIntegration(config),
+    // Site-level sitemap ownership keeps the theme package independent of deployment output.
+    sitemap(),
     // 索引先于旧链接页面生成，避免把重定向页收录进搜索结果。
     pagefindIntegration(config.integ.pagefind),
     redirectsIntegration()
