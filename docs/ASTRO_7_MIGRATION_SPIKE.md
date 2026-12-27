@@ -190,3 +190,9 @@ This is preparation only: the root app still resolves registry `astro-pure@1.4.9
 The application dependency now points to `file:packages/pure`; Astro config keeps the stable `astro-pure` import, which resolves through npm's local package link. The lockfile now represents that link and its local package manifest instead of the registry tarball.
 
 CI must validate this lock representation with a clean `npm ci`, then the unit suite, Astro check, and production build. The source-level test also guards the dependency specifier and lockfile link target. This is the first runtime ownership switch; it is not yet an Astro 7 compatibility claim.
+
+## Runtime resolution verification
+
+Added a CI step that resolves `astro-pure` using Node's actual ESM resolver and compares its real path with the checked-in `packages/pure` directory. This verifies runtime package ownership rather than relying only on package.json and lockfile text.
+
+Also corrected the legacy `build:astro` script so it no longer invokes the theme CLI's no-op `check` command; it now runs Astro's checker and builder directly.

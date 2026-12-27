@@ -52,3 +52,8 @@ test('application resolves astro-pure from the checked-in local package', async 
   assert.equal(lock.packages['node_modules/astro-pure'].resolved, 'packages/pure')
   assert.equal(lock.packages['packages/pure'].name, 'astro-pure')
 })
+
+test('legacy build:astro script no longer invokes the no-op theme CLI check', async () => {
+  const manifest = JSON.parse(await read('../package.json'))
+  assert.equal(manifest.scripts['build:astro'], 'astro check && astro build')
+})
