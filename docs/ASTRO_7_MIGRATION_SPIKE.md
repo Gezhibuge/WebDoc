@@ -165,15 +165,9 @@ A deeper inspection of the committed root manifest and lockfile found that the t
 
 Therefore, the earlier edits to `packages/pure/index.ts` and its CLI are currently edits to a tracked source snapshot, **not changes to the runtime package used by CI/build**. The source-level tests that inspect those files do not prove the production integration has been decoupled. The root application's explicit MDX/Sitemap/UnoCSS/Pagefind registrations are active, but the npm-installed theme may still perform its own integration behavior. Do not claim the theme's auto-injection has been removed until the dependency is wired to this local source and CI proves it.
 
-### Corrective plan — no runtime switch made yet
+### Corrective plan — completed
 
-1. Keep the current working build intact while preparing a local fork under `packages/pure`.
-2. Verify its package manifest, exports, runtime dependencies, CLI, and license/NOTICE attribution.
-3. Change the root dependency to a local file/workspace reference only in a dedicated commit, and regenerate `package-lock.json` with npm (never hand-edit it).
-4. Run clean `npm ci`, tests, `astro check`, and production build. Inspect the resolved `astro-pure` package path in CI to prove the local source is actually used.
-5. Only after that gate passes should integration-ownership claims and further dependency pruning be treated as runtime changes.
-
-Until step 4 passes, the local package work is preparatory and Astro remains on the npm-installed `astro-pure@1.4.9`. This correction supersedes earlier statements that the application was already using a local theme package.
+The application dependency now uses `file:packages/pure`. A clean CI installation and Node ESM resolver check confirmed that the application resolves the checked-in local package. The earlier registry-package warning is retained as historical context only; it no longer describes the current branch state.
 
 ## Local theme manifest preparation
 
@@ -200,3 +194,8 @@ Also corrected the legacy `build:astro` script so it no longer invokes the theme
 ## Local theme public export integrity
 
 Added a regression test that walks every public export declared by `packages/pure/package.json` and verifies its target exists in the checked-in source tree. This catches stale export-map entries during the local fork cleanup without removing or changing any public import paths.
+
+
+## MDX component registry regression coverage
+
+Added tests connecting the global MDX component registry to the local theme's public component exports. The suite also exercises every friendly-syntax block family (callout, download, steps, collapse, card, spoiler, tabs, timeline) and verifies that each expands to a component registered by the content route. This protects content authoring behavior while component internals are simplified.
