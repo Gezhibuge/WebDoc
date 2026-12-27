@@ -16,14 +16,14 @@ async function walk(directory) {
 
 test('all authored content files use the MDX format', async () => {
   const files = await walk(root)
-  const authored = files.filter((file) => /\\.(md|mdx)$/i.test(file))
+  const authored = files.filter((file) => /\.(md|mdx)$/i.test(file))
   assert.ok(authored.length > 0, 'expected authored content files')
   assert.ok(authored.every((file) => file.endsWith('.mdx')), 'legacy Markdown files are not allowed')
 })
 
 test('all content collections load MDX files only', async () => {
   const config = await readFile(new URL('../src/content.config.ts', import.meta.url), 'utf8')
-  const loaders = [...config.matchAll(/glob\\(\\{[^}]*pattern:\\s*'([^']+)'/gs)].map((match) => match[1])
+  const loaders = [...config.matchAll(/glob\(\{[^}]*pattern:\s*'([^']+)'/gs)].map((match) => match[1])
   assert.ok(loaders.length >= 2, 'expected blog and pages content loaders')
   assert.ok(loaders.every((pattern) => pattern.endsWith('*.mdx')), 'content loaders must select MDX files only')
 })
