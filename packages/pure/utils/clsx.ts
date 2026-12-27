@@ -11,7 +11,7 @@ export function clsx(...inputs: ClassValue[]): string {
     } else if (Array.isArray(input)) {
       str += (str && ' ') + clsx(...input)
     } else if (typeof input === 'object') {
-      for (const key in input) {
+      for (const key of Object.keys(input)) {
         if (input[key]) {
           str += (str && ' ') + key
         }
