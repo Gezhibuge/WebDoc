@@ -1,6 +1,10 @@
 name: Check docs
 
 on:
+  push:
+    branches: [main, 'refactor/**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       payload:
@@ -33,6 +37,9 @@ jobs:
 
       - name: Check local media references
         run: node scripts/check-content.mjs
+
+      - name: Run unit tests
+        run: npm test
 
       # 图片变体是纯派生文件，缓存后重复检查只需几秒。
       - name: Cache image variants
