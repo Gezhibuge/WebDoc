@@ -149,3 +149,7 @@ Added a focused Node test covering the architectural boundary established in the
 ## Build pipeline regression guard
 
 Extended the architecture test suite to assert that the WebDoc build script invokes the real Astro checker and production builder directly, in order, after required image variant generation. It also guards against reintroducing the old `astro-pure check` wrapper, whose normal execution path only printed a skip message and performed no project validation. The optional theme CLI command itself remains intact for its explicit `BUN_LINK_PKG=true` development workflow; this change only protects the application build from depending on it.
+
+## MDX-only content regression coverage
+
+Added runtime filesystem coverage ensuring every authored `.md`/`.mdx` file under `src/content` is MDX, plus a content-collection configuration check that both blog and pages loaders select MDX patterns. This protects the explicit project decision to standardize all site content, including About, on MDX and prevents legacy Markdown files from silently re-entering the repository.
