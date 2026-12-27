@@ -121,3 +121,7 @@ No theme integration behavior or UI components were changed. This is a narrowly 
 ## MDX-only authoring alignment
 
 The vendored theme CLI previously created `.md` files by default and required `--mdx` for MDX. That contradicted the project's explicit MDX-only content decision. The experiment branch now generates `.mdx` for both flat posts and folder `index.mdx` posts, and removes the obsolete `--mdx` switch. Regression tests cover both paths using isolated temporary directories.
+
+## Pagefind integration ownership split
+
+Pagefind indexing has been moved out of the vendored `astro-pure` integration into the application-owned `src/integrations/pagefind.ts`. The app now registers it explicitly after `AstroPureIntegration` and before the redirects integration. This preserves the existing build order: index the completed static output first, then emit legacy redirect pages so they remain excluded from search. The enable flag continues to come from `integ.pagefind`; no search UI or index output path behavior is intentionally changed.

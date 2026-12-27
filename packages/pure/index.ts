@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 // Astro
 import type { AstroIntegration, RehypePlugins, RemarkPlugins } from 'astro'
 // Integrations
@@ -6,7 +5,6 @@ import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 import UnoCSS from '@unocss/astro'
 import { AstroError } from 'astro/errors'
-import * as pagefind from 'pagefind'
 
 import rehypeExternalLinks from './plugins/rehype-external-links'
 import rehypeImageCaption from './plugins/rehype-image-caption'
@@ -88,27 +86,6 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
         })
       },
 
-      'astro:build:done': async ({ dir }) => {
-        // Pagefind index hook
-        if (!opts.integ.pagefind) return
-        try {
-          const targetDir = fileURLToPath(dir)
-
-          // Create index
-          const { index } = await pagefind.createIndex()
-          if (!index) {
-            throw new Error('Failed to create Pagefind index')
-          }
-
-          // Write index files to the `./pagefind/`
-          await index.addDirectory({ path: targetDir })
-          await index.writeFiles({
-            outputPath: fileURLToPath(new URL('./pagefind/', dir))
-          })
-        } finally {
-          await pagefind.close()
-        }
-      }
     }
   }
 }

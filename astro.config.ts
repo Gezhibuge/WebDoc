@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 
 // Local integrations
+import pagefindIntegration from './src/integrations/pagefind'
 import redirectsIntegration from './src/integrations/redirects'
 import { friendlyMdx } from './src/plugins/friendly-syntax.mjs'
 import rehypeAutolinkHeadings from './src/plugins/rehype-auto-link-headings.ts'
@@ -119,8 +120,8 @@ export default defineConfig({
     // sitemap(),
     // mdx(),
     AstroPureIntegration(config),
-    // 放在 astro-pure 之后：旧链接页面在 Pagefind 建完索引后再写入，
-    // 不会被搜索索引收录。
+    // 索引先于旧链接页面生成，避免把重定向页收录进搜索结果。
+    pagefindIntegration(config.integ.pagefind),
     redirectsIntegration()
   ],
 
