@@ -1,7 +1,6 @@
 // Astro
 import type { AstroIntegration, RehypePlugins, RemarkPlugins } from 'astro'
 // Integrations
-import UnoCSS from '@unocss/astro'
 import { AstroError } from 'astro/errors'
 
 import rehypeExternalLinks from './plugins/rehype-external-links'
@@ -34,9 +33,6 @@ export default function AstroPureIntegration(opts: UserInputConfig): AstroIntegr
         // Add built-in integrations only if they are not already added by the user through the
         // config or by a plugin.
         const allIntegrations = [...config.integrations, ...integrations]
-        if (!allIntegrations.find(({ name }) => name === 'unocss')) {
-          integrations.push(UnoCSS({ injectReset: true }))
-        }
 
         // Add supported remark plugins based on user config.
         if (userConfig.integ.mediumZoom.enable)

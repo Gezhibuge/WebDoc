@@ -2,6 +2,7 @@ import mdx from '@astrojs/mdx'
 import { rehypeHeadingIds } from '@astrojs/markdown-remark'
 import AstroPureIntegration from 'astro-pure'
 import sitemap from '@astrojs/sitemap'
+import UnoCSS from '@unocss/astro'
 import { defineConfig, svgoOptimizer } from 'astro/config'
 import rehypeKatex from 'rehype-katex'
 import remarkGfm from 'remark-gfm'
@@ -119,6 +120,8 @@ export default defineConfig({
   // [Integrations]
   integrations: [
     AstroPureIntegration(config),
+    // Keep utility CSS and reset behavior owned by the application.
+    UnoCSS({ injectReset: true }),
     // Explicit application ownership: MDX is a site content-format decision, not a theme side effect.
     mdx({ optimize: true }),
     // Site-level sitemap ownership keeps the theme package independent of deployment output.

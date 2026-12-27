@@ -133,3 +133,7 @@ Sitemap generation is now registered directly by the WebDoc application in `astr
 ## MDX integration ownership split
 
 The application now registers `@astrojs/mdx` explicitly in `astro.config.ts` with the same `optimize: true` option previously injected by the vendored theme. The theme no longer imports or auto-adds the MDX integration. This preserves the existing MDX compiler optimization while making content-format support visible and testable at the application boundary. The project remains MDX-only at the authoring layer; this change does not remove the theme's reading-time, image zoom, external-link, or image-caption remark/rehype plugins, which are separate content transforms and will be reviewed independently.
+
+## UnoCSS integration ownership split
+
+UnoCSS is now registered explicitly by the WebDoc application in `astro.config.ts` using the same `injectReset: true` option that was previously injected by the theme. The vendored `astro-pure` integration no longer imports or auto-adds `@unocss/astro`. This is an ownership-only move: `uno.config.ts`, utility classes, presets, shortcuts, and reset behavior are intentionally unchanged. Dependency pruning is deferred until a separate import/reference audit confirms which packages are still needed by the theme package and application.
