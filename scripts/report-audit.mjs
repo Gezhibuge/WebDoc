@@ -14,7 +14,23 @@ try {
   process.exit(2)
 }
 
-const meta = report.metadata?.vulnerabilities ?? {}
+if (report.error) {
+  console.error('[npm-audit] npm audit 返回错误：', report.error.summary ?? report.error.message ?? '未知错误')
+  process.exit(2)
+}
+
+if (
+  !report ||
+  typeof report !== 'object' ||
+  !report.metadata?.vulnerabilities ||
+  typeof report.vulnerabilities !== 'object' ||
+  report.vulnerabilities === null
+) {
+  console.error('[npm-audit] 报告结构不完整，无法确认依赖安全状态。')
+  process.exit(2)
+}
+
+const meta = report.metadata.vulnerabilities
 console.log('[npm-audit] Critical ' + (meta.critical ?? 0) + ' | High ' + (meta.high ?? 0) + ' | Moderate ' + (meta.moderate ?? 0) + ' | Low ' + (meta.low ?? 0) + ' | Total ' + (meta.total ?? 0))
 
 const rank = { critical: 0, high: 1, moderate: 2, low: 3, info: 4 }
