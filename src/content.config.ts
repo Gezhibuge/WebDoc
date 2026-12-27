@@ -1,6 +1,8 @@
 import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
-import { z } from 'astro/zod'\n\nimport { isReservedSlug } from './utils/slug'
+import { z } from 'astro/zod'
+
+import { isReservedSlug } from './utils/slug'
 
 function removeDupsAndLowerCase(array: string[]) {
   if (!array.length) return array
