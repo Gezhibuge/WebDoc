@@ -46,7 +46,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .image-cache
-          key: image-cache-${{ hashFiles('public/images/**/*.{png,jpg,jpeg,webp}') }}
+          key: image-cache-${{ hashFiles('public/images/**') }}
           restore-keys: |
             image-cache-
 
