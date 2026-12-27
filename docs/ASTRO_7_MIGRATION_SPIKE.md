@@ -153,3 +153,24 @@ Extended the architecture test suite to assert that the WebDoc build script invo
 ## MDX-only content regression coverage
 
 Added runtime filesystem coverage ensuring every authored `.md`/`.mdx` file under `src/content` is MDX, plus a content-collection configuration check that both blog and pages loaders select MDX patterns. This protects the explicit project decision to standardize all site content, including About, on MDX and prevents legacy Markdown files from silently re-entering the repository.
+
+## Critical package-wiring correction (2026-12-27)
+
+A deeper inspection of the committed root manifest and lockfile found that the tracked `packages/pure/` source is **not currently the package consumed by the application**:
+
+- The root `package.json` declares `"astro-pure": "1.4.9"`.
+- `package-lock.json` resolves that dependency from the public npm tarball `astro-pure-1.4.9.tgz`.
+- The lockfile has no `packages/pure` workspace/local-package entry.
+- The root `astro.config.ts` imports the package name `astro-pure`, so Node resolves the installed registry package.
+
+Therefore, the earlier edits to `packages/pure/index.ts` and its CLI are currently edits to a tracked source snapshot, **not changes to the runtime package used by CI/build**. The source-level tests that inspect those files do not prove the production integration has been decoupled. The root application's explicit MDX/Sitemap/UnoCSS/Pagefind registrations are active, but the npm-installed theme may still perform its own integration behavior. Do not claim the theme's auto-injection has been removed until the dependency is wired to this local source and CI proves it.
+
+### Corrective plan — no runtime switch made yet
+
+1. Keep the current working build intact while preparing a local fork under `packages/pure`.
+2. Verify its package manifest, exports, runtime dependencies, CLI, and license/NOTICE attribution.
+3. Change the root dependency to a local file/workspace reference only in a dedicated commit, and regenerate `package-lock.json` with npm (never hand-edit it).
+4. Run clean `npm ci`, tests, `astro check`, and production build. Inspect the resolved `astro-pure` package path in CI to prove the local source is actually used.
+5. Only after that gate passes should integration-ownership claims and further dependency pruning be treated as runtime changes.
+
+Until step 4 passes, the local package work is preparatory and Astro remains on the npm-installed `astro-pure@1.4.9`. This correction supersedes earlier statements that the application was already using a local theme package.
