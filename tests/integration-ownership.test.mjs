@@ -41,3 +41,14 @@ test('local theme manifest excludes app-owned integrations and declares source i
   }
   assert.equal(manifest.peerDependencies?.astro, '^6.4.8')
 })
+
+test('application resolves astro-pure from the checked-in local package', async () => {
+  const rootManifest = JSON.parse(await read('../package.json'))
+  const themeManifest = JSON.parse(await read('../packages/pure/package.json'))
+  const lock = JSON.parse(await read('../package-lock.json'))
+  assert.equal(rootManifest.dependencies['astro-pure'], 'file:packages/pure')
+  assert.equal(themeManifest.name, 'astro-pure')
+  assert.equal(lock.packages['node_modules/astro-pure'].link, true)
+  assert.equal(lock.packages['node_modules/astro-pure'].resolved, 'packages/pure')
+  assert.equal(lock.packages['packages/pure'].name, 'astro-pure')
+})

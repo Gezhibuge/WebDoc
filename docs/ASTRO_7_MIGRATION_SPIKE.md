@@ -184,3 +184,9 @@ Prepared `packages/pure/package.json` for a future local-package switch based on
 - Declared Astro as a peer dependency (currently `^6.4.8`) and pinned the current Astro/type toolchain for package-local development.
 
 This is preparation only: the root app still resolves registry `astro-pure@1.4.9`, and the root lockfile was intentionally not edited. The next gate remains a real local dependency switch with npm-generated lockfile followed by clean CI. A source-level regression test now guards the intended local manifest boundary. This does not yet establish runtime package ownership.
+
+## Local package runtime switch
+
+The application dependency now points to `file:packages/pure`; Astro config keeps the stable `astro-pure` import, which resolves through npm's local package link. The lockfile now represents that link and its local package manifest instead of the registry tarball.
+
+CI must validate this lock representation with a clean `npm ci`, then the unit suite, Astro check, and production build. The source-level test also guards the dependency specifier and lockfile link target. This is the first runtime ownership switch; it is not yet an Astro 7 compatibility claim.
