@@ -20,3 +20,12 @@ test('theme integration does not auto-inject application build integrations', as
   assert.ok(!integration.includes('integrations.push('))
   assert.ok(!integration.includes('config.integrations.splice('))
 })
+
+test('build pipeline runs required checks directly without theme no-op check', async () => {
+  const build = await read('../scripts/build.mjs')
+  assert.ok(!build.includes('astro-pure check'))
+  const imageStep = build.indexOf("run(['scripts/image-variants.mjs'])")
+  const astroCheckStep = build.indexOf("['astro check', ['node_modules/astro/bin/astro.mjs', 'check']]")
+  const astroBuildStep = build.indexOf("['astro build', ['node_modules/astro/bin/astro.mjs', 'build']]")
+  assert.ok(imageStep >= 0 && astroCheckStep > imageStep && astroBuildStep > astroCheckStep)
+})

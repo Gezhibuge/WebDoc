@@ -145,3 +145,7 @@ After Pagefind, Sitemap, MDX, and UnoCSS ownership moved to the application conf
 ## Integration ownership regression tests
 
 Added a focused Node test covering the architectural boundary established in the previous stages: the application config explicitly registers UnoCSS, MDX, Sitemap, and Pagefind, while the theme integration must not import or auto-inject those application-level build integrations. This guards against accidental reintroduction of hidden integration ownership during future Astro upgrades. These are source-level regression checks; the existing CI build remains responsible for proving the integrations execute correctly together.
+
+## Build pipeline regression guard
+
+Extended the architecture test suite to assert that the WebDoc build script invokes the real Astro checker and production builder directly, in order, after required image variant generation. It also guards against reintroducing the old `astro-pure check` wrapper, whose normal execution path only printed a skip message and performed no project validation. The optional theme CLI command itself remains intact for its explicit `BUN_LINK_PKG=true` development workflow; this change only protects the application build from depending on it.
