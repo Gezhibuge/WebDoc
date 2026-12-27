@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = new URL('../src/content/', import.meta.url)
+const root = fileURLToPath(new URL('../src/content/', import.meta.url))
 
 async function walk(directory) {
   const entries = await readdir(directory, { withFileTypes: true })
