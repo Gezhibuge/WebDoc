@@ -10,7 +10,7 @@ import { unified } from 'unified'
 import { visit } from 'unist-util-visit'
 
 import config from 'virtual:config'
-import { getBlogPosts, getPostHref } from '@/utils/blog'
+import { getBlogPosts, getPostHref } from '@/utils/blog'\nimport { absoluteFeedUrl, escapeXmlAttribute } from '../../scripts/lib/rss-utils.mjs'
 
 // Get dynamic import of images as a map collection
 const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
@@ -73,13 +73,13 @@ const GET = async (context: AstroGlobal) => {
         link: getPostHref(post),
         // `pubDate` intentionally stays on `publishDate` so aggregators do not re-flow an
         // edited post as new. `atom:updated` lets readers that support it detect the edit.
-        customData: `<h:img src="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />
-          <enclosure url="${typeof post.data.heroImage?.src === 'string' ? post.data.heroImage?.src : post.data.heroImage?.src.src}" />${
-            post.data.updatedDate
-              ? `
-          <atom:updated>${post.data.updatedDate.toISOString()}</atom:updated>`
-              : ''
-          }`,
+        customData: (() => {
+          const heroImage = post.data.heroImage?.src
+          if (!heroImage) return ''
+          const source = typeof heroImage === 'string' ? heroImage : heroImage.src
+          const imageUrl = escapeXmlAttribute(absoluteFeedUrl(source, siteUrl))
+          return `<h:img src="${imageUrl}" /><enclosure url="${imageUrl}" />`
+        })(),
         content: await renderContent(post, siteUrl),
         ...post.data
       }))
