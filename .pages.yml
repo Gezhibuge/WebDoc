@@ -30,104 +30,7 @@ media:
 
 content:
   - name: posts
-    label: MD 格式文章
-    type: collection
-    path: src/content/blog
-    format: yaml-frontmatter
-    # 允许 update/123 这样的分类 slug 生成子目录
-    subfolders: true
-    # 文件名取自“自定义链接”，新建后会生成 src/content/blog/<slug>.md
-    filename: "{fields.slug}.md"
-    view:
-      fields: [title, publishDate, draft, tags]
-      primary: title
-      sort: [publishDate, title]
-      default:
-        sort: publishDate
-        order: desc
-    fields:
-      - name: title
-        label: 标题
-        type: string
-        required: true
-        options:
-          maxlength: 60
-        description: 建议 30 字以内，最多 60 字
-
-      - name: publishDate
-        label: 发布日期
-        type: date
-        required: true
-        options:
-          format: yyyy-MM-dd
-
-      - name: description
-        label: 描述
-        type: text
-        required: true
-        options:
-          maxlength: 160
-        description: 会显示在文章列表和搜索结果里，最多 160 字
-
-      - name: slug
-        label: 自定义链接（英文）
-        type: string
-        required: true
-        pattern:
-          regex: "^[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*$"
-          message: 只能使用英文字母、数字、连字符和 /，例如 123、update/123
-        options:
-          maxlength: 120
-        description: "可以输入大写，网站会自动转成小写。示例：123、update/123；不要用 blog、about、archives、tags、search 作为第一段"
-
-      - name: redirectFrom
-        label: 旧链接
-        type: string
-        list: true
-        description: 只填路径，例如 123、update/123，不用写域名；也可以直接粘贴完整网址，会自动识别。可以填多个，支持大写。
-
-      - name: tags
-        label: 标签
-        type: string
-        list: true
-        description: 可选，比如“教程”“公告”，可以添加多个
-
-      - name: draft
-        label: 草稿
-        type: boolean
-        default: false
-        description: 打开后只在本地开发时可见，正式构建不会发布
-
-      - name: pin
-        label: 置顶
-        type: boolean
-        default: false
-        description: 可选，置顶文章会在列表前面显示。
-
-      - name: body
-        label: 正文内容
-        type: code
-        required: true
-        options:
-          format: markdown
-        description: 使用 Markdown 编写，图片上传到“图片”后，把 `/images/文件名` 写进正文即可
-
-    actions:
-      - name: check-format
-        label: 检查格式
-        scope: entry
-        workflow: pages-cms-check.yml
-        ref: current
-        cancelable: false
-        confirm:
-          title: 检查文章格式
-          message: 将检查已保存文章的 frontmatter、MDX 语法和站内文件引用；检查期间不会发布
-          button: 开始检查
-
-  # Pages CMS 的集合会按 filename 的扩展名过滤内容。
-  # 主“文章”集合只显示 .md；这个集合专门显示 .mdx，避免进阶文章被隐藏。
-  - name: posts-mdx
-    label: MDX 格式文章
+    label: 文章
     type: collection
     path: src/content/blog
     format: yaml-frontmatter
@@ -204,8 +107,8 @@ content:
         type: code
         required: true
         options:
-          format: markdown
-        description: 使用 Markdown / MDX 编写，可加入 Astro 组件；常用组件已全局注册，无需 import
+          format: mdx
+        description: 使用 MDX 编写，可加入 Astro 组件；常用组件已全局注册，无需 import
 
     actions:
       - name: check-format
@@ -223,7 +126,7 @@ content:
   - name: about
     label: 关于页面
     type: file
-    path: src/content/pages/about.md
+    path: src/content/pages/about.mdx
     format: yaml-frontmatter
     fields:
       - name: title
@@ -245,7 +148,7 @@ content:
         type: code
         required: true
         options:
-          format: markdown
+          format: mdx
 
   # 单页：首页与页脚使用的页面信息
   - name: page-info
@@ -334,3 +237,7 @@ content:
         options:
           maxlength: 120
         description: 显示在页脚左侧，建议写完整版权信息，例如“© 2026 鸽纸不鸽 · 保留所有权利”。
+
+settings:
+  content:
+    merge: true

@@ -8,7 +8,7 @@
 
 - Astro 6 静态输出，无服务端依赖
 - Astro Theme Pure 的博客与文档排版
-- Pages CMS 中文字段配置，直接写 Markdown
+- Pages CMS 中文字段配置，统一使用 MDX
 - 文章支持纯根路径和分类路径：
   - `/hello`
   - `/update/123`
@@ -72,7 +72,7 @@ public/
 
 ## 写文章
 
-文章放在 `src/content/blog/`，支持 `.md` 和 `.mdx`。一篇典型的文章：
+文章统一放在 `src/content/blog/`，使用 `.mdx` 格式。一篇典型的文章：
 
 ```md
 ---
@@ -115,7 +115,7 @@ slug: guide/install  -> /guide/install
 
 只使用小写字母、数字、连字符和 `/`。不要使用 `blog`、`about`、`archives`、`tags`、`search` 作为第一段，这些是站点已有路由。
 
-### 所有支持的格式
+### MDX 写作格式
 
 仓库内置了一篇完整的格式说明文章：
 
@@ -125,7 +125,7 @@ src/content/blog/writing-guide.mdx
 
 打开这篇文章即可查看文本、标题、嵌套列表、引用、代码块、表格、图片、数学公式、脚注、提示框、标签页、步骤条、折叠面板、时间线、卡片等写法。
 
-> `.md` 支持 Markdown；`.mdx` 额外支持 Astro 组件。
+> 所有站内文章与内容页统一使用 `.mdx`，支持 Markdown 语法及 Astro 组件。
 
 ## Pages CMS
 
@@ -135,11 +135,11 @@ Pages CMS 会根据仓库根目录的 `.pages.yml` 生成编辑后台。
 2. 使用 GitHub 登录
 3. 授权 Pages CMS 访问目标仓库
 4. 选择仓库和 `main` 分支
-5. 在“文章”或“关于页面”中编辑并保存
+5. 在“文章”或“关于页面”中编辑 MDX 并保存
 
 字段的 `name` 必须与 Astro frontmatter 保持一致，`label` 可以自由改成中文。图片上传目录配置在 `.pages.yml` 的 `media` 中，默认写入 `public/images/`，正文中用 `/images/文件名` 引用。
 
-> Pages CMS 的集合按 `filename` 的扩展名过滤文件，因此这里拆成两个集合：`.md` 文章在“文章”，需要使用 MDX 组件的文章在“进阶文章（MDX）”。
+> Pages CMS 的文章集合统一使用 `.mdx`；About 页面也使用 MDX。配置启用了 `settings.content.merge`，保存结构化文件时会保留表单未描述的已有字段。
 
 MDX 文章已经全局注册了常用组件（`Aside`、`Tabs`、`TabItem`、`Steps`、`Collapse`、`Spoiler`、`Timeline`、`Card`、`GithubCard`、`LinkPreview`、`Quote`），在 Pages CMS 里直接写组件标签即可，不需要在正文顶部 import。
 
