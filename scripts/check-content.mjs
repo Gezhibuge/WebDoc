@@ -1,54 +1,47 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { collectLocalReferences } from './lib/content-references.mjs'
+
 const root = process.cwd()
-const contentRoot = path.join(root, 'src/content/blog')
-const publicRoot = path.join(root, 'public')
+const contentRoots = ['src/content/blog', 'src/content/pages'].map((dir) => path.join(root, dir))
+const publicRoot = path.resolve(root, 'public')
 
 function walk(dir) {
+  if (!fs.existsSync(dir)) return []
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(dir, entry.name)
     return entry.isDirectory() ? walk(full) : [full]
   })
 }
 
-const files = walk(contentRoot).filter((file) => /\.(md|mdx)$/.test(file))
+const files = contentRoots.flatMap(walk).filter((file) => /\.mdx$/i.test(file))
 const failures = []
 
 for (const file of files) {
-  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/)
-  let inFence = false
-  let fenceMarker = ''
+  const source = fs.readFileSync(file, 'utf8')
+  for (const reference of collectLocalReferences(source)) {
+    const clean = reference.raw.split(/[?#]/)[0]
+    if (!clean.startsWith('/images/') && !clean.startsWith('/files/')) continue
 
-  lines.forEach((line, index) => {
-    const fence = line.match(/^\s*(`{3,})/)
-    if (fence) {
-      if (!inFence) {
-        inFence = true
-        fenceMarker = fence[1]
-      } else if (line.trim().startsWith(fenceMarker)) {
-        inFence = false
-        fenceMarker = ''
-      }
-      return
+    let decoded
+    try {
+      decoded = decodeURIComponent(clean)
+    } catch {
+      failures.push(`${path.relative(root, file)}:${reference.line} 资源路径编码无效：${clean}`)
+      continue
     }
 
-    if (inFence) return
-
-    const refs = []
-    for (const match of line.matchAll(/!\[[^\]]*\]\((\/[^)\s]+)/g)) refs.push(match[1])
-    for (const match of line.matchAll(/<(?:img|a|Download)\b[^>]*\b(?:src|href)=['"](\/[^'"]+)/g))
-      refs.push(match[1])
-
-    for (const raw of refs) {
-      const clean = raw.split(/[?#]/)[0]
-      if (!clean.startsWith('/images/') && !clean.startsWith('/files/')) continue
-      const diskPath = path.join(publicRoot, clean.replace(/^\//, ''))
-      if (!fs.existsSync(diskPath)) {
-        failures.push(`${path.relative(root, file)}:${index + 1} 找不到 ${clean}`)
-      }
+    const diskPath = path.resolve(publicRoot, decoded.slice(1))
+    if (!diskPath.startsWith(publicRoot + path.sep)) {
+      failures.push(`${path.relative(root, file)}:${reference.line} 资源路径越界：${clean}`)
+      continue
     }
-  })
+
+    if (!fs.existsSync(diskPath)) {
+      failures.push(`${path.relative(root, file)}:${reference.line} 找不到 ${clean}`)
+    }
+  }
 }
 
 if (failures.length) {
@@ -57,4 +50,4 @@ if (failures.length) {
   process.exit(1)
 }
 
-console.log(`站内资源检查通过：${files.length} 篇文章`)
+console.log(`站内资源检查通过：${files.length} 篇 MDX 内容（文章与单页）`)
