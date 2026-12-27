@@ -141,3 +141,7 @@ UnoCSS is now registered explicitly by the WebDoc application in `astro.config.t
 ## Empty integration-injection scaffolding cleanup
 
 After Pagefind, Sitemap, MDX, and UnoCSS ownership moved to the application config, the theme integration's internal `integrations` array became permanently empty. Its duplicate-name check and insertion splice therefore had no effect. Removed this dead scaffolding while preserving the theme integration's actual responsibilities: config validation, remark/rehype transforms, Vite virtual user config, scoped style strategy, and prefetch defaults.
+
+## Integration ownership regression tests
+
+Added a focused Node test covering the architectural boundary established in the previous stages: the application config explicitly registers UnoCSS, MDX, Sitemap, and Pagefind, while the theme integration must not import or auto-inject those application-level build integrations. This guards against accidental reintroduction of hidden integration ownership during future Astro upgrades. These are source-level regression checks; the existing CI build remains responsible for proving the integrations execute correctly together.
