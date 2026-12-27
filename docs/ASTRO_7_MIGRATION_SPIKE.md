@@ -117,3 +117,7 @@ The experiment branch's `scripts/build.mjs` now runs the real checks directly:
 - `astro build`.
 
 No theme integration behavior or UI components were changed. This is a narrowly scoped dead-step removal, with the production build remaining the source of truth.
+
+## MDX-only authoring alignment
+
+The vendored theme CLI previously created `.md` files by default and required `--mdx` for MDX. That contradicted the project's explicit MDX-only content decision. The experiment branch now generates `.mdx` for both flat posts and folder `index.mdx` posts, and removes the obsolete `--mdx` switch. Regression tests cover both paths using isolated temporary directories.

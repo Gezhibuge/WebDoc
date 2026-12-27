@@ -6,7 +6,6 @@
  * Options:
  *   -l, --lang <en|zh>   Set the language (default: en)
  *   -d, --draft          Create a draft post (default: false)
- *   -m, --mdx            Use MDX format (default: false)
  *   -f, --folder         Create the post in a folder (default: false)
  *   -h, --help           Show this help message
  *
@@ -47,7 +46,6 @@ const HELP_INFO = `Usage: astro-pure new [options] <post-title>
 Options:
   -l, --lang           Set the language (default: null)
   -d, --draft          Create a draft post (default: false)
-  -m, --mdx            Use MDX format (default: false)
   -f, --folder         Create the post in a folder (default: false)
   -h, --help           Show this help message
 
@@ -60,17 +58,16 @@ const TARGET_DIR = 'src/content/blog/'
 export default function main(args) {
   const parsedArgs = minimist(args, {
     string: ['lang'],
-    boolean: ['draft', 'mdx', 'help', 'folder'],
+    boolean: ['draft', 'help', 'folder'],
+
     default: {
       lang: null,
       draft: false,
-      mdx: false,
       folder: false
     },
     alias: {
       l: 'lang',
       d: 'draft',
-      m: 'mdx',
       h: 'help',
       f: 'folder'
     }
@@ -87,7 +84,7 @@ export default function main(args) {
   }
   console.log('Creating new post:', postTitle)
 
-  const fileExtension = parsedArgs.mdx ? '.mdx' : '.md'
+  const fileExtension = '.mdx'
   const fileName = getPostSlug(postTitle) + fileExtension
 
   let fullPath
