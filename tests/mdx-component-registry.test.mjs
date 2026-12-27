@@ -18,11 +18,10 @@ test('MDX global component registry resolves to local theme or app components', 
   const routeImports = route.split('const mdxComponents =')[0]
 
   for (const name of registered) {
-    const source = name === 'Download' ? routeImports : localExports
-    assert.ok(
-      source.includes('as ' + name + ' ') || source.includes(' as ' + name + ','),
-      'MDX component ' + name + ' must resolve to a local import/export'
-    )
+    assert.ok(routeImports.includes(name), 'MDX component ' + name + ' must be imported before registration')
+    if (name !== 'Download') {
+      assert.ok(localExports.includes(name), 'MDX component ' + name + ' must be exported by the local theme')
+    }
   }
 })
 
