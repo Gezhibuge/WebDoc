@@ -199,3 +199,12 @@ Added a regression test that walks every public export declared by `packages/pur
 ## MDX component registry regression coverage
 
 Added tests connecting the global MDX component registry to the local theme's public component exports. The suite also exercises every friendly-syntax block family (callout, download, steps, collapse, card, spoiler, tabs, timeline) and verifies that each expands to a component registered by the content route. This protects content authoring behavior while component internals are simplified.
+
+
+## Application shell vs. theme component overlap
+
+The app intentionally owns its own Header, Footer, and ThemeProvider under `src/components/site`. These are not mechanical copies: the site header has custom branding/navigation, footer presentation and social-link behavior are site-specific, and the theme provider has app-specific toast and theme-color handling.
+
+The local theme still exports its original `components/basic` entry points. Keep those public exports intact for compatibility; do not delete them merely because the WebDoc app does not import them. A regression test now protects both sides of this boundary: app layouts must use the site-owned shell, while the theme's legacy basic exports remain available.
+
+The same caution applies to `components/pages`: WebDoc has customized versions of ArticleBottom, Copyright, PostPreview, and TOC. They should not be replaced by upstream equivalents without explicit behavioral comparison (slug routing, shared-tag navigation, localized labels, footnotes, and custom TOC interaction).

@@ -66,3 +66,23 @@ test('every public local theme export points to an existing source file', async 
     await access(resolve(new URL('../packages/pure/', import.meta.url).pathname, target))
   }
 })
+
+test('application-specific shell overrides are deliberate and legacy theme exports remain intact', async () => {
+  const appFiles = [
+    '../src/components/site/Header.astro',
+    '../src/components/site/Footer.astro',
+    '../src/components/site/ThemeProvider.astro'
+  ]
+  for (const file of appFiles) await access(new URL(file, import.meta.url))
+
+  const basicIndex = await read('../packages/pure/components/basic/index.ts')
+  for (const component of ['Header', 'Footer', 'ThemeProvider']) {
+    assert.match(basicIndex, new RegExp('as ' + component + '\\b'))
+  }
+
+  const layout = await read('../src/layouts/BaseLayout.astro')
+  assert.match(layout, /@\/components\/site\/Header\.astro/)
+  assert.match(layout, /@\/components\/site\/Footer\.astro/)
+  assert.match(layout, /@\/components\/site\/ThemeProvider\.astro/)
+  assert.doesNotMatch(layout, /astro-pure\/components\/basic/)
+})
