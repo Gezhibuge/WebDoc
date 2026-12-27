@@ -49,7 +49,6 @@ if (imageResult.error || imageResult.status !== 0) {
 }
 
 const steps = [
-  ['astro-pure check', ['node_modules/astro-pure/scripts/index.js', 'check']],
   ['astro check', ['node_modules/astro/bin/astro.mjs', 'check']],
   ['astro build', ['node_modules/astro/bin/astro.mjs', 'build']]
 ]

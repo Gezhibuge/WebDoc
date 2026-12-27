@@ -104,3 +104,16 @@ Before vendoring code, produce an import/reference inventory for:
 5. package license and attribution files.
 
 Only after this inventory should a local package be created. Keep it behavior-identical in its first commit; defer code deletion until after Astro 7 passes the full test matrix.
+
+## Confirmed dead build step removed
+
+The upstream `astro-pure check` CLI implementation was inspected directly. Its `check.mjs` does not validate project content, configuration, dependencies, or Astro compatibility. It only attempts `bun link` commands when `BUN_LINK_PKG=true`; otherwise it prints that it is skipping commands.
+
+WebDoc's normal build did not set that environment variable, so invoking this CLI before `astro check` was a no-op and added an unnecessary dependency on the theme package's internal file layout.
+
+The experiment branch's `scripts/build.mjs` now runs the real checks directly:
+- image variant generation (existing required step);
+- `astro check`;
+- `astro build`.
+
+No theme integration behavior or UI components were changed. This is a narrowly scoped dead-step removal, with the production build remaining the source of truth.
