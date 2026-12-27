@@ -196,3 +196,7 @@ CI must validate this lock representation with a clean `npm ci`, then the unit s
 Added a CI step that resolves `astro-pure` using Node's actual ESM resolver and compares its real path with the checked-in `packages/pure` directory. This verifies runtime package ownership rather than relying only on package.json and lockfile text.
 
 Also corrected the legacy `build:astro` script so it no longer invokes the theme CLI's no-op `check` command; it now runs Astro's checker and builder directly.
+
+## Local theme public export integrity
+
+Added a regression test that walks every public export declared by `packages/pure/package.json` and verifies its target exists in the checked-in source tree. This catches stale export-map entries during the local fork cleanup without removing or changing any public import paths.

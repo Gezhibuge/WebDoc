@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 
 const read = (file) => readFile(new URL(file, import.meta.url), 'utf8')
 
@@ -56,4 +57,12 @@ test('application resolves astro-pure from the checked-in local package', async 
 test('legacy build:astro script no longer invokes the no-op theme CLI check', async () => {
   const manifest = JSON.parse(await read('../package.json'))
   assert.equal(manifest.scripts['build:astro'], 'astro check && astro build')
+})
+
+test('every public local theme export points to an existing source file', async () => {
+  const manifest = JSON.parse(await read('../packages/pure/package.json'))
+  for (const [subpath, target] of Object.entries(manifest.exports ?? {})) {
+    assert.equal(typeof target, 'string', `export ${subpath} must have a direct source target`)
+    await access(resolve(new URL('../packages/pure/', import.meta.url).pathname, target))
+  }
 })
