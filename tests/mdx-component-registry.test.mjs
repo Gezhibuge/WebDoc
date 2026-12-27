@@ -5,17 +5,24 @@ import { expandFriendlySyntax } from '../src/plugins/friendly-syntax.mjs'
 
 const read = (file) => readFile(new URL(file, import.meta.url), 'utf8')
 
-test('MDX global component registry only references exported local theme components', async () => {
+test('MDX global component registry resolves to local theme or app components', async () => {
   const route = await read('../src/pages/[...id].astro')
   const componentMap = route.match(/const mdxComponents = \{([\s\S]*?)\n\}/)?.[1]
   assert.ok(componentMap, 'expected the global MDX component registry')
   const registered = [...componentMap.matchAll(/^\s*([A-Z][A-Za-z0-9]*)\s*,?\s*$/gm)].map((match) => match[1])
   assert.ok(registered.length > 0, 'expected registered MDX components')
+
   const advanced = await read('../packages/pure/components/advanced/index.ts')
   const user = await read('../packages/pure/components/user/index.ts')
   const localExports = advanced + '\n' + user
+  const routeImports = route.split('const mdxComponents =')[0]
+
   for (const name of registered) {
-    assert.ok(localExports.includes('as ' + name + ' '), 'MDX component ' + name + ' must be exported by the local theme')
+    const source = name === 'Download' ? routeImports : localExports
+    assert.ok(
+      source.includes('as ' + name + ' ') || source.includes(' as ' + name + ','),
+      'MDX component ' + name + ' must resolve to a local import/export'
+    )
   }
 })
 
