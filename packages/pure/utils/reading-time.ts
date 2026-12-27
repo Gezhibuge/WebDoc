@@ -14,7 +14,7 @@ const CJK_RANGES = [
 const CJK_PUNCTUATION = /[\u3000-\u303F\uff00-\uffef]/
 
 interface ReadingTimeResult {
-  text: string
+    text: `${displayed} min`,
   minutes: number
   time: number
   words: number
@@ -63,7 +63,7 @@ export function getReadingTime(text: string, wordsPerMinute: number = 200): Read
   const displayed = Math.ceil(minutes)
 
   return {
-    text: \`\${displayed} min\`,
+    text: `${displayed} min`,
     minutes,
     time,
     words
