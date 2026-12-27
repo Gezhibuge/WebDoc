@@ -20,57 +20,54 @@ interface ReadingTimeResult {
   words: number
 }
 
-/**
- * Checks if a character is a CJK character
- * @param {string} char - The character to check
- * @returns {boolean} - Returns true if the character is CJK, otherwise false
- */
+/** Checks whether a Unicode code point belongs to a supported CJK range. */
 function isCJK(char: string): boolean {
   const code = char.codePointAt(0) ?? 0
   return CJK_RANGES.some(([start, end]) => code >= start && code <= end)
 }
 
 /**
- * Calculates the reading time of a text
- * @param {string} text - The text to calculate
- * @param {number} wordsPerMinute - The number of words read per minute, default is 200
- * @returns {ReadingTimeResult} - An object containing the reading time
+ * Calculates reading time for mixed CJK and whitespace-delimited text.
+ * Supplementary-plane characters are iterated as full Unicode code points.
  */
 export function getReadingTime(text: string, wordsPerMinute: number = 200): ReadingTimeResult {
+  if (!Number.isFinite(wordsPerMinute) || wordsPerMinute <= 0) {
+    throw new RangeError('wordsPerMinute must be a finite number greater than zero')
+  }
+
   let words = 0
   let inWord = false
+  const characters = Array.from(text)
 
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
+  for (let i = 0; i < characters.length; i++) {
+    const char = characters[i]
     if (isCJK(char)) {
       words++
       // Skip following CJK punctuation
-      while (i + 1 < text.length && CJK_PUNCTUATION.test(text[i + 1])) {
+      while (i + 1 < characters.length && CJK_PUNCTUATION.test(characters[i + 1])) {
         i++
       }
-      inWord = false // reset inWord after counting a CJK character
+      inWord = false
     } else if (/\S/.test(char)) {
       if (!inWord) {
         words++
-        inWord = true // mark that we are inside a word
+        inWord = true
       }
     } else {
-      inWord = false // reset inWord on whitespace
+      inWord = false
     }
   }
 
-  // Calculate reading time
   const minutes = words / wordsPerMinute
-  const time = Math.round(minutes * 60 * 1000) // Convert to milliseconds
+  const time = Math.round(minutes * 60 * 1000)
   const displayed = Math.ceil(minutes)
 
   return {
-    text: `${displayed} min`,
+    text: \`\${displayed} min\`,
     minutes,
     time,
     words
   }
 }
 
-// Export module
 export default getReadingTime
