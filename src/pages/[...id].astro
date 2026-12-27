@@ -79,6 +79,12 @@ try {
   console.error(`[文章渲染失败] ${post.id}\n${renderError}`)
 }
 
+// A broken MDX entry must never ship as a successful production page.
+// Keep the friendly error component for local development, where it helps authors diagnose drafts.
+if (renderError && import.meta.env.PROD) {
+  throw new Error(`文章 ${post.id} 渲染失败，已阻止生产构建：${renderError}`)
+}
+
 const Content = rendered?.Content
 const headings = rendered?.headings ?? []
 const remarkPluginFrontmatter = rendered?.remarkPluginFrontmatter ?? {}
