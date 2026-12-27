@@ -13,7 +13,7 @@ const print = (result) => {
   if (result.stderr) process.stderr.write(result.stderr)
 }
 
-function fail(label, result, output = '') {
+function fail(label, result) {
   const details = [result.error?.message, result.stdout, result.stderr].filter(Boolean).join('\n')
   const hints = []
   const location = details.match(/([^\s:]+\.mdx):(\d+):(\d+)/)
